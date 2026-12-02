@@ -1,0 +1,7 @@
+ecdsa
+cryptography
+pynacl
+pytest
+matplotlib
+pandas
+ruff
