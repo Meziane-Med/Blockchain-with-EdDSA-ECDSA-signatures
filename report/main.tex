@@ -1,0 +1,27 @@
+\documentclass[12pt,a4paper]{report}
+\usepackage[english]{babel}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{hyperref}
+\usepackage{cite}
+
+% To change the report language, replace english above and review all prose and
+% bibliography formatting with the supervisor before submission.
+\title{Blockchain with Transactions Signed by EdDSA and ECDSA}
+\author{M1 Information Systems Security — ARMO}
+\date{\today}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\include{chapters/01_introduction}
+\include{chapters/02_math_foundations}
+\include{chapters/03_ecdsa}
+\include{chapters/04_eddsa}
+\include{chapters/05_blockchain}
+\include{chapters/06_security}
+\include{chapters/07_evaluation}
+\include{chapters/08_conclusion}
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}

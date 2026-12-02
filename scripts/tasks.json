@@ -1,0 +1,33 @@
+{
+  "deadline": "YYYY-MM-DD",
+  "tasks": [
+    {"id": "T1.1", "member": 1, "milestone": "M1", "title": "Implement modular arithmetic", "details": "Implement and test modular inverse and modular square root in crypto/modmath.py.", "depends_on": []},
+    {"id": "T1.2", "member": 1, "milestone": "M1", "title": "Implement secp256k1 point operations", "details": "Implement point addition, doubling, infinity handling, and double-and-add scalar multiplication.", "depends_on": ["T1.1"]},
+    {"id": "T1.3", "member": 1, "milestone": "M1", "title": "Implement compressed secp256k1 keys", "details": "Implement compressed public-key encoding and point decompression with validation.", "depends_on": ["T1.1", "T1.2"]},
+    {"id": "T1.4", "member": 1, "milestone": "M1", "title": "Implement ECDSA key generation", "details": "Implement secp256k1 key generation and SHA-256-once message processing.", "depends_on": ["T1.2", "T1.3"]},
+    {"id": "T1.5", "member": 1, "milestone": "M1", "title": "Implement ECDSA signing", "details": "Implement RFC 6979 nonce generation, controlled explicit k, and low-s signing.", "depends_on": ["T1.4"]},
+    {"id": "T1.6", "member": 1, "milestone": "M1", "title": "Implement ECDSA verification", "details": "Implement verification, malformed-input rejection, and require_low_s behavior.", "depends_on": ["T1.3", "T1.4"]},
+    {"id": "T1.7", "member": 1, "milestone": "M2", "title": "Validate ECDSA against references", "details": "Add source-backed tests and compare behavior with the ecdsa reference library.", "depends_on": ["T1.5", "T1.6"]},
+    {"id": "T2.1", "member": 2, "milestone": "M1", "title": "Source Ed25519 constants", "details": "Transcribe and document Ed25519 constants from normative sources.", "depends_on": []},
+    {"id": "T2.2", "member": 2, "milestone": "M1", "title": "Implement Edwards addition", "details": "Implement complete Edwards addition formulas for Ed25519.", "depends_on": ["T2.1"]},
+    {"id": "T2.3", "member": 2, "milestone": "M1", "title": "Implement Edwards scalar multiplication", "details": "Implement scalar multiplication and base-point operations.", "depends_on": ["T2.2"]},
+    {"id": "T2.4", "member": 2, "milestone": "M1", "title": "Implement Ed25519 point encodings", "details": "Implement validated 32-byte little-endian point encoding and decoding.", "depends_on": ["T2.1", "T2.2"]},
+    {"id": "T2.5", "member": 2, "milestone": "M1", "title": "Implement Ed25519 key derivation", "details": "Implement 32-byte seed derivation with SHA-512 and scalar clamping.", "depends_on": ["T2.3"]},
+    {"id": "T2.6", "member": 2, "milestone": "M1", "title": "Implement Ed25519 signatures", "details": "Implement Ed25519 signing and verification per RFC 8032.", "depends_on": ["T2.4", "T2.5"]},
+    {"id": "T2.7", "member": 2, "milestone": "M2", "title": "Validate Ed25519 security checks", "details": "Add RFC tests, reject S >= l and small-order points, and compare with PyNaCl.", "depends_on": ["T2.6"]},
+    {"id": "T3.1", "member": 3, "milestone": "M1", "title": "Configure CI and test workflow", "details": "Maintain Python 3.10/3.12 CI, lint, and pytest configuration.", "depends_on": []},
+    {"id": "T3.2", "member": 3, "milestone": "M1", "title": "Implement canonical transactions", "details": "Implement canonical transaction payload, ID, signing, and scheme-selected verification.", "depends_on": []},
+    {"id": "T3.3", "member": 3, "milestone": "M1", "title": "Implement Merkle roots", "details": "Implement SHA-256 Merkle roots and document odd-leaf duplication.", "depends_on": ["T3.2"]},
+    {"id": "T3.4", "member": 3, "milestone": "M1", "title": "Implement block proof of work", "details": "Implement canonical block-header hashing and configurable proof-of-work mining.", "depends_on": ["T3.3"]},
+    {"id": "T3.5", "member": 3, "milestone": "M2", "title": "Implement account state", "details": "Implement genesis balances, account sequence numbers, and no-fee transfer accounting.", "depends_on": ["T3.2"]},
+    {"id": "T3.6", "member": 3, "milestone": "M2", "title": "Implement blockchain validation", "details": "Validate linkage, PoW, Merkle roots, signatures, account nonces, and balances.", "depends_on": ["T3.3", "T3.4", "T3.5", "T1.7", "T2.7"]},
+    {"id": "T3.7", "member": 3, "milestone": "M3", "title": "Benchmark schemes and block validation", "details": "Measure scheme sizes and timings plus 100/500/1000 transaction validation and generate plots.", "depends_on": ["T3.6"]},
+    {"id": "T4.1", "member": 4, "milestone": "M1", "title": "Collect source-backed RFC vectors", "details": "Collect RFC 6979 and RFC 8032 vectors and record source sections and identifiers.", "depends_on": []},
+    {"id": "T4.2", "member": 4, "milestone": "M1", "title": "Create report skeleton and bibliography", "details": "Create the report outline and verify every bibliography entry before citation.", "depends_on": []},
+    {"id": "T4.3", "member": 4, "milestone": "M3", "title": "Demonstrate ECDSA nonce reuse", "details": "Implement a controlled demonstration of private-key recovery from reused ECDSA nonce.", "depends_on": ["T1.5", "T1.6"]},
+    {"id": "T4.4", "member": 4, "milestone": "M3", "title": "Demonstrate ECDSA malleability", "details": "Compare acceptance of (r,s) and (r,n-s) with and without low-s enforcement.", "depends_on": ["T1.6"]},
+    {"id": "T4.5", "member": 4, "milestone": "M3", "title": "Demonstrate transaction replay controls", "details": "Demonstrate replay behavior with and without account nonce enforcement.", "depends_on": ["T3.5", "T3.6"]},
+    {"id": "T4.6", "member": 4, "milestone": "M3", "title": "Document biased nonce risks", "details": "Write a properly sourced theoretical note on biased ECDSA nonces.", "depends_on": []},
+    {"id": "T4.7", "member": 4, "milestone": "M4", "title": "Integrate and proofread final report", "details": "Integrate all chapters, proofread, and reconcile report claims with tested results.", "depends_on": ["T4.1", "T4.2", "T4.3", "T4.4", "T4.5", "T4.6", "T3.7"]}
+  ]
+}
