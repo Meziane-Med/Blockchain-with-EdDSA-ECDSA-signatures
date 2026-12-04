@@ -1,5 +1,76 @@
 \chapter{ECDSA}
 % Owner: member 1. Page budget: approximately 3 pages.
+
 \section{Key generation, signing, and verification}
-\section{Deterministic nonces and correctness argument}
-\section{Implementation and reference comparison}
+Let $E$ be secp256k1, let $G$ have prime order $n$, and let $H$ be SHA-256.
+Key generation samples a private scalar $d$ uniformly from
+$\{1,\ldots,n-1\}$ and computes the public key $Q=dG$.
+
+To sign a message $m$, compute $e=\mathrm{bits2int}(H(m))$ and choose a
+nonce $k\in\{1,\ldots,n-1\}$. Then compute
+\[
+  R=kG,\qquad r=x_R\bmod n,\qquad
+  s=k^{-1}(e+rd)\bmod n.
+\]
+If either $r$ or $s$ is zero, choose another nonce. A signature is the pair
+$(r,s)$. This project serializes each component as 32-byte big-endian and
+concatenates them into 64 bytes.
+
+Verification first rejects malformed keys/signatures and values outside
+$[1,n-1]$. It computes
+\[
+  w=s^{-1}\bmod n,\qquad u_1=ew\bmod n,\qquad u_2=rw\bmod n,
+  \qquad X=u_1G+u_2Q.
+\]
+The signature is accepted exactly when $X\ne\mathcal{O}$ and
+$x_X\bmod n=r$.
+
+\section{Verification correctness and nonce handling}
+For a valid signature, substitute $Q=dG$ and the signing equation into the
+verification point:
+\[
+  X=(ew)G+(rw)(dG)
+   =\bigl((e+rd)s^{-1}\bigr)G
+   =\bigl((e+rd)(k^{-1}(e+rd))^{-1}\bigr)G
+   =kG=R\pmod n.
+\]
+The nonzero signing checks ensure the inverses exist in the prime-order
+subgroup and that $R$ is finite. Therefore $x_X\bmod n=x_R\bmod n=r$, which
+is precisely the verification condition. Conversely, an accepted point
+satisfies the ECDSA verification equation for the supplied public key and
+message; acceptance does not prove that the private key was protected or
+that a nonce was generated safely.
+
+The nonce is secret and must never be reused or biased. If two messages use
+the same $k$, their signatures share $r$ and satisfy
+$s_1k=e_1+rd$ and $s_2k=e_2+rd$. When the denominators are nonzero, an
+observer can solve
+$k=(e_1-e_2)(s_1-s_2)^{-1}\bmod n$ and then
+$d=(s_1k-e_1)r^{-1}\bmod n$. This is a private-key recovery failure, not
+merely a duplicate-signature issue.
+
+RFC 6979 specifies deterministic nonce generation using HMAC state,
+\texttt{bits2int}, \texttt{int2octets}, and \texttt{bits2octets}; rejected
+candidates cause the specified generator update and retry \cite{rfc6979}.
+The resulting nonce is reproducible for a given key and message, avoiding a
+runtime random-number dependency during signing. The optional explicit nonce
+in this educational implementation exists only for controlled tests and
+attack demonstrations; production callers should omit it.
+
+ECDSA signatures $(r,s)$ and $(r,n-s)$ are both mathematically valid. Low-$s$
+canonicalization replaces $s$ with $\min(s,n-s)$ at signing and verification
+rejects values above $\lfloor n/2\rfloor$. This removes that representational
+malleability without changing the verification equation.
+
+\section{Implementation notes}
+Private scalars use 32-byte big-endian encoding, public keys use 33-byte
+compressed SEC 1 encoding, and signatures use fixed-width 64-byte
+$r\mathbin\Vert s$. Compressed-point decoding checks the prefix, field range,
+quadratic residuosity, and curve equation. Message inputs are hashed once
+with SHA-256 before the ECDSA arithmetic. RFC 6979 Appendix A.2.5 vectors on
+NIST P-256 test the generic nonce/signature calculation; the secp256k1 API is
+cross-checked against the independent \texttt{ecdsa} library.
+
+This implementation is educational and is not constant-time. Python
+big-integer operations, branches, and memory behavior can depend on secret
+values. It must not be used to protect real keys or production transactions.
