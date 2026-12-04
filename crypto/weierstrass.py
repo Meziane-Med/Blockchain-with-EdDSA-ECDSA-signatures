@@ -28,7 +28,8 @@ class Curve:
     h: int
 
 
-# SEC 2 v2.0, section 2.4.1 (secp256k1), parameter values.
+# Initially transcribed from python-ecdsa's SECP256k1 parameters; verified
+# field-by-field against SEC 2 v2.0, section 2.4.1.
 SECP256K1 = Curve(
     "secp256k1",
     0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFC2F,
@@ -42,7 +43,9 @@ SECP256K1 = Curve(
     1,
 )
 
-# SEC 2 v2.0, section 2.4.2 (secp256r1 / NIST P-256), parameter values.
+# Initially transcribed from python-ecdsa's NIST256p parameters; verified
+# field-by-field against SEC 2 v2.0, section 2.4.2. The PDF represents a as
+# p-3, while this module stores the equivalent field coefficient -3.
 NIST_P256 = Curve(
     "secp256r1",
     0xFFFFFFFF00000001000000000000000000000000FFFFFFFFFFFFFFFFFFFFFFFF,
