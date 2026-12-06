@@ -1,8 +1,265 @@
 \chapter{Security Analysis}
-% Owner: member 4. Page budget: approximately 6 pages.
-\section{Threat model and scope}
-\section{Nonce reuse and biased nonces}
+\label{chap:security}
+% Owner: member 4.
+% Every experiment in this chapter is a controlled laboratory demonstration on this project's
+% own code with laboratory keys. None of them is an attack on a real blockchain or production system.
+
+This chapter analyses how the signature layer of the project can fail when it is misused, and
+checks the implementations against official test vectors. All demonstrations use laboratory keys
+generated for this report and the project's own educational implementations. They are not attacks
+on any real blockchain, wallet or production system.
+
+\section{Threat model and security assumptions}
+\label{sec:threat-model}
+\paragraph{Attacker.}
+The attacker is passive and observes public data: transactions, their signatures, and public keys.
+For the experiments of Sections~\ref{sec:nonce-reuse} and~\ref{sec:malleability} the attacker may
+additionally relay or modify a signature in transit, but cannot read private keys or forge a
+signature without exploiting a stated weakness.
+
+\paragraph{Assets.}
+The assets are the private signing keys and the integrity of the ledger, that is, the guarantee that
+a transaction is accepted only once and only with the owner's authorization.
+
+\paragraph{Out of scope.}
+Side-channel and fault attacks, network-level attacks, consensus attacks, denial of service, and
+any experiment against real keys or systems are out of scope.
+
+\paragraph{Assumptions.}
+\begin{enumerate}
+  \item The elliptic-curve discrete logarithm problem is hard on secp256k1 \cite{sec2} and on
+        edwards25519 \cite{rfc8032}.
+  \item SHA-256 (ECDSA) and SHA-512 (Ed25519) behave as secure hash functions.
+  \item The project implementations are functionally correct; this is checked, not assumed, by the
+        test vectors of Section~\ref{sec:methodology}.
+  \item Laboratory keys are used only inside the test environment.
+\end{enumerate}
+
+\section{Experimental methodology}
+\label{sec:methodology}
+\paragraph{Test vectors.}
+The official vectors are stored under \texttt{tests/vectors/}. The ten P-256 signatures of
+RFC~6979 Appendix~A.2.5 \cite{rfc6979} and the five pure Ed25519 vectors of RFC~8032
+Section~7.1 \cite{rfc8032} were copied from the RFC text with their section recorded. RFC~6979 has
+no secp256k1 vectors, so four secp256k1 signatures were generated with the \texttt{ecdsa} library
+(RFC~6979, SHA-256) and verified with \texttt{pyca/cryptography}. They are labelled as
+cross-validation data, not as official vectors.
+
+\paragraph{Two checks per fixture.}
+Each fixture is checked independently with \texttt{pyca/cryptography} (public keys, signatures)
+and then against the project code. The reference libraries validate the fixtures and are not part of
+the project implementations.
+
+\paragraph{Demonstrations.}
+Nonce reuse and signature malleability are implemented in \texttt{attacks/} through the public ECDSA
+interface (\texttt{sign} with an explicit nonce and the \texttt{low\_s} and \texttt{require\_low\_s}
+options) and tested with \texttt{pytest}. The experiments are reproduced with the following commands.
+\begin{verbatim}
+python -m pytest
+python -m attacks.nonce_reuse
+python -m attacks.malleability
+\end{verbatim}
+
+\section{Official test vectors}
+\label{sec:vectors}
+Table~\ref{tab:vectors} summarizes the executed checks. The ECDSA implementation reproduces
+every RFC~6979 nonce $k$ and every signature $(r,s)$ for the ten P-256 vectors, and the four
+secp256k1 reference signatures. The Ed25519 fixtures match the reference library. The comparison
+against the project's own Ed25519 code has not been run yet, because that code is not implemented at
+the time of writing.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{|p{2.6cm}|p{3.2cm}|c|p{2.2cm}|p{2.2cm}|}
+\hline
+Fixture & Source & Vectors & Reference library & Project code \\
+\hline
+P-256 ECDSA & RFC 6979 A.2.5 & 10 & pass & pass \\
+Ed25519 & RFC 8032 7.1 & 5 & pass & not yet run \\
+secp256k1 ECDSA & library-generated & 4 & pass & pass \\
+\hline
+\end{tabular}
+\caption{Test-vector results. ``pass'' means the check was executed and succeeded.}
+\label{tab:vectors}
+\end{table}
+
+\section{ECDSA nonce reuse}
+\label{sec:nonce-reuse}
+\paragraph{Weakness.}
+An ECDSA signature is $r = x(kG) \bmod n$ and
+\begin{equation}
+  s = k^{-1}(z + r d) \bmod n ,
+  \label{eq:ecdsa-s}
+\end{equation}
+where $d$ is the private key, $z$ the hashed message and $k$ the nonce. If two different messages
+$z_1\neq z_2$ are signed with the same $k$, both signatures share $r$ and
+\begin{equation}
+  s_1 - s_2 = k^{-1}(z_1 - z_2) \pmod n ,
+\end{equation}
+so anyone can compute
+\begin{equation}
+  k = \frac{z_1 - z_2}{s_1 - s_2} \bmod n, \qquad d = \frac{s_1 k - z_1}{r} \bmod n .
+  \label{eq:nonce-reuse-recovery}
+\end{equation}
+
+\paragraph{Result.}
+In the laboratory run, two messages were signed with a deliberately supplied identical nonce.
+The recovery formula returned the exact nonce and the exact private key, the recovered key
+reproduced the public key, and a signature made with it on a new message verified
+(Table~\ref{tab:nonce-reuse}). The same code recovered the key whether or not low-$s$
+normalization had replaced $s$ by $n-s$, by testing the four sign combinations against the public
+key. With the project's default RFC~6979 nonces the two signatures had different $r$ values and
+the procedure found nothing.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{|l|c|}
+\hline
+Scenario & Key recovered \\
+\hline
+Same $k$, different messages (lab, \texttt{low\_s} off) & yes \\
+Same $k$, different messages (lab, \texttt{low\_s} on) & yes \\
+Default RFC 6979 nonces & no \\
+Same message signed twice & no \\
+\hline
+\end{tabular}
+\caption{Outcome of the nonce-reuse demonstration (laboratory keys only).}
+\label{tab:nonce-reuse}
+\end{table}
+
+\paragraph{Biased nonces.}
+Partially known or biased nonces are discussed theoretically in
+Section~\ref{sec:biased-nonces}. No experiment on biased nonces was run.
+
+\section{Biased nonces: theoretical analysis}
+\label{sec:biased-nonces}
+This section is purely theoretical. No key recovery from biased nonces was implemented or run in this
+project.
+
+\paragraph{Definition.}
+ECDSA requires a fresh nonce $k$ chosen uniformly in $[1,n-1]$ for every signature, and even
+slight biases in its generation may be turned into attacks \cite{rfc6979}. A nonce is
+\emph{biased} when an observer can learn anything about it, for example that its top bits are
+zero, that some bits are fixed, that it is short, or that a side channel leaks a few of its bits.
+
+\paragraph{Why partial knowledge is dangerous.}
+With Equation~(\ref{eq:ecdsa-s}), every public signature $(r_i,s_i)$ on a message with hash integer
+$z_i$ gives the linear relation
+\begin{equation}
+  k_i \equiv a_i + b_i\, d \pmod n, \qquad a_i = s_i^{-1} z_i,\quad b_i = s_i^{-1} r_i ,
+  \label{eq:hnp-relation}
+\end{equation}
+where $a_i$ and $b_i$ are computable by anyone. The unknown private key $d$ is the same in every
+equation, while each $k_i$ is unknown. If the $k_i$ are uniform, each equation is satisfiable by
+some $k_i$ and no information about $d$ is revealed. If each $k_i$ is known to be small, each
+equation instead says that $a_i + b_i d \bmod n$ lies in a short interval.
+
+\paragraph{Hidden Number Problem.}
+Equation~(\ref{eq:hnp-relation}) is an instance of the Hidden Number Problem introduced by Boneh
+and Venkatesan: recover a hidden value $\alpha$ from many known multipliers $t_i$ together with
+the most significant bits of $\alpha t_i \bmod p$ \cite{bonehvenkatesan96}. Here $\alpha$ plays
+the role of $d$. Howgrave-Graham and Smart showed heuristically that lattice reduction solves
+this problem for DSA with partially known nonces \cite{howgravegraham01}. Nguyen and Shparlinski
+then gave provable polynomial-time attacks, first for DSA \cite{nguyenshparlinski02} and then
+for ECDSA \cite{nguyenshparlinski03}. For DSA, their analysis requires a number of signatures
+that is at most linear in the bit length of the group order \cite{nguyenshparlinski02}.
+
+\paragraph{Practical relevance.}
+Breitner and Heninger applied a lattice-based HNP solver to public blockchain and Internet-wide
+data and recovered private ECDSA keys that had been used with biased nonces because of
+implementation vulnerabilities \cite{breitnerheninger19}. Nonce reuse, the case studied in
+Section~\ref{sec:nonce-reuse}, is the extreme case in which two signatures share all bits of $k$.
+
+\paragraph{Mitigations and their limits.}
+RFC~6979 derives $k$ from the private key and the message hash with HMAC\_DRBG, so no random
+number generator is needed at signing time and different messages give pseudorandom-looking
+nonces \cite{rfc6979}. Breitner and Heninger note that deterministic nonce generation prevents all
+the attacks they describe \cite{breitnerheninger19}, and NIST retained deterministic ECDSA as
+specified in RFC~6979 in FIPS~186-5 \cite{fips1865}. The limits are as follows. Key generation
+still needs good randomness, and RFC~6979 itself warns that determinism may help an attacker in
+side-channel attacks and that the private key is used twice, as signing key and as DRBG input
+\cite{rfc6979}. Deterministic signatures are also exposed to fault attacks that exploit the missing
+randomness \cite{poddebniak18}.
+
 \section{ECDSA signature malleability}
-\section{Replay prevention and account nonces}
-\section{Ed25519 input validation and subgroup considerations}
-\section{Limitations and mitigations}
+\label{sec:malleability}
+\paragraph{Weakness.}
+If $(r,s)$ is valid for a message and key, so is $(r, n-s)$. Verification computes
+$u_1 = z/s$ and $u_2 = r/s$ and checks that the $x$-coordinate of $u_1 G + u_2 Q$ equals $r$.
+Replacing $s$ by $-s$ negates both $u_1$ and $u_2$, hence
+\begin{equation}
+  (-u_1) G + (-u_2) Q = -(u_1 G + u_2 Q) ,
+\end{equation}
+a point with the same $x$-coordinate, so $r$ is unchanged. Anyone can build the twin without any
+key, but it is valid only for the same message and key, so it is not a forgery.
+
+\paragraph{Result.}
+Table~\ref{tab:malleability} shows the acceptance matrix produced by the demonstration. Without
+the low-$s$ rule both forms verify. With \texttt{require\_low\_s} enabled, which is the project
+default, only the normalized signature is accepted. The two signatures have different bytes while
+$s + s' = n$.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{|l|c|c|}
+\hline
+Verifier setting & $(r,s)$ low $s$ & $(r,n-s)$ high $s$ \\
+\hline
+\texttt{require\_low\_s} = False & accepted & accepted \\
+\texttt{require\_low\_s} = True & accepted & rejected \\
+\hline
+\end{tabular}
+\caption{Acceptance of an ECDSA signature and its malleated twin.}
+\label{tab:malleability}
+\end{table}
+
+\paragraph{Implications and limits.}
+Malleability does not reveal keys or allow signing new messages. It matters when an identifier is
+computed over the signature bytes, because a third party could change the identifier of a transaction
+without invalidating it. Whether the project's transaction identifier includes the signature depends on
+the blockchain implementation and is not claimed here. Ed25519 verification rejects $S \ge L$,
+so its signatures are not malleable in this way \cite{rfc8032}.
+
+\section{Transaction replay and account nonces}
+\label{sec:replay}
+\textbf{[PENDING: depends on the blockchain implementation of Member 3.]}
+The planned demonstration shows that, without an account nonce, an identical signed transaction can
+be applied twice, and that enforcing sequential account nonces rejects the replay. The required
+interface is documented in \texttt{docs/REPLAY\_INTERFACE.md}. No replay result is reported because
+the experiment has not been run. This report distinguishes three nonces: the ECDSA nonce $k$, the
+account nonce, and the proof-of-work nonce.
+
+\section{Mitigations}
+\label{sec:mitigations}
+Table~\ref{tab:mitigations} lists each weakness with its mitigation and the status in this project.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{|p{3.2cm}|p{4.8cm}|p{4.2cm}|}
+\hline
+Weakness & Mitigation & Status \\
+\hline
+Nonce reuse & Deterministic nonces, RFC 6979 \cite{rfc6979} & default of \texttt{sign}; tested \\
+Biased nonces & Deterministic nonces \cite{rfc6979,breitnerheninger19} & default of \texttt{sign}; theory only \\
+Malleability & Low-$s$ rule in the verifier & \texttt{require\_low\_s} default on; tested \\
+Replay & Sequential account nonce & pending (Member 3) \\
+\hline
+\end{tabular}
+\caption{Weaknesses, mitigations and project status.}
+\label{tab:mitigations}
+\end{table}
+
+\section{Limitations}
+\label{sec:limitations}
+\begin{itemize}
+  \item The implementations are educational, written in Python with big integers, and are not
+        constant time. Side-channel resistance is not claimed.
+  \item The demonstrations use laboratory keys and the project's own code. They show the
+        mathematics of each weakness, not an attack on any deployed system.
+  \item The Ed25519 project code was not yet available for comparison with the RFC~8032 vectors, and
+        the replay experiment has not been run.
+  \item secp256k1 reference vectors come from libraries, not from a standard.
+  \item Deterministic nonces still depend on good key generation and remain exposed to
+        side-channel and fault attacks \cite{rfc6979,poddebniak18}.
+\end{itemize}

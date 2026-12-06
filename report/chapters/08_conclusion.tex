@@ -1,4 +1,31 @@
 \chapter{Conclusion}
-% Owner: member 4. Page budget: approximately 1 page.
+\label{chap:conclusion}
+% Owner: member 4.
 \section{Summary of results}
+The project built an educational blockchain with transactions signed by ECDSA over secp256k1 and by
+Ed25519. The security analysis of Chapter~\ref{chap:security} produced the following measured
+results.
+\begin{itemize}
+  \item The project ECDSA implementation reproduces all ten P-256 vectors of RFC~6979
+        Appendix~A.2.5, including every deterministic nonce, and four secp256k1 reference signatures
+        generated with independent libraries.
+  \item The Ed25519 vectors of RFC~8032 Section~7.1 were validated against a reference library.
+        \textbf{[PENDING: the comparison with the project's Ed25519 code, which was not available when
+        this was written.]}
+  \item Reusing one ECDSA nonce for two messages allowed full recovery of the laboratory private
+        key by solving two linear equations modulo the group order. The default RFC~6979 nonces were
+        not vulnerable to this procedure.
+  \item Every valid ECDSA signature has a second valid form $(r,n-s)$. The low-$s$ rule in the
+        verifier, enabled by default, rejects it.
+  \item Biased nonces were analysed theoretically through the Hidden Number Problem, with sources,
+        but no experiment was performed.
+  \item \textbf{[PENDING: replay demonstration and account-nonce results, which depend on the
+        blockchain implementation.]}
+\end{itemize}
+
 \section{Limitations and future work}
+The implementations are educational and not constant time, the network is simulated in a single
+process, and the experiments use laboratory keys only. Future work includes completing the Ed25519
+comparison and the replay experiment, adding a reproducible biased-nonce experiment, and testing
+signature verification against adversarial inputs such as the edge cases of the cofactor rule
+\cite{rfc8032}.
