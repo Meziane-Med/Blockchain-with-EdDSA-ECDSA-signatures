@@ -2,6 +2,7 @@
 
 import hashlib
 import hmac
+import secrets
 
 SCHEME_NAME = "dummy"
 PUBLIC_KEY_SIZE = 32
@@ -9,8 +10,8 @@ SIGNATURE_SIZE = 32
 
 
 def keygen(seed: bytes | None = None) -> tuple[bytes, bytes]:
-    """Return a deterministic development key pair with public key equal to private key."""
-    secret = seed if seed is not None else hashlib.sha256(b"ARMO insecure dummy key").digest()
+    """Return a development key pair, using randomness unless a seed is provided."""
+    secret = seed if seed is not None else secrets.token_bytes(PUBLIC_KEY_SIZE)
     if len(secret) != PUBLIC_KEY_SIZE:
         raise ValueError("dummy key must be 32 bytes")
     return secret, secret

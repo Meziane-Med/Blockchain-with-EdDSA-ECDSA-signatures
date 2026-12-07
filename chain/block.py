@@ -31,9 +31,15 @@ class Block:
         ).encode("ascii")
         return hashlib.sha256(header).hexdigest()
 
+    def has_valid_pow(self) -> bool:
+        """Return whether the header hash meets its configured leading-zero-bit target."""
+        if not 0 <= self.difficulty_bits <= 256:
+            return False
+        return int(self.hash(), 16) >> (256 - self.difficulty_bits) == 0
+
     def mine(self) -> None:
         """Find a proof-of-work nonce satisfying the configured leading-zero-bit target."""
         if not 0 <= self.difficulty_bits <= 256:
             raise ValueError("difficulty_bits must be between 0 and 256")
-        while int(self.hash(), 16) >> (256 - self.difficulty_bits or 256) != 0:
+        while int(self.hash(), 16) >> (256 - self.difficulty_bits) != 0:
             self.pow_nonce += 1

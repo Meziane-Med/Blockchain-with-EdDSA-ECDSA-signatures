@@ -1,6 +1,6 @@
 """Shared behavior tests for every registered signature scheme."""
 
-import pytest
+import pytest  # type: ignore[import-not-found]
 
 from chain.schemes import SCHEMES
 
@@ -13,6 +13,22 @@ def test_round_trip(scheme_name: str) -> None:
     scheme = SCHEMES[scheme_name]
     sk, pk = scheme.keygen(b"0" * 32)
     assert scheme.verify(b"message", scheme.sign(b"message", sk), pk)
+
+
+def test_dummy_keygen_uses_random_keys_without_seed() -> None:
+    """Unseeded dummy wallets should not all share the same identity."""
+    first_sk, first_pk = SCHEMES["dummy"].keygen()
+    second_sk, second_pk = SCHEMES["dummy"].keygen()
+
+    assert first_sk != second_sk
+    assert first_pk != second_pk
+
+
+def test_dummy_keygen_is_deterministic_with_seed() -> None:
+    """An explicit seed should remain reproducible for tests."""
+    seed = b"reproducible test seed".ljust(32, b"\0")
+
+    assert SCHEMES["dummy"].keygen(seed) == SCHEMES["dummy"].keygen(seed)
 
 
 @pytest.mark.parametrize("scheme_name", list(SCHEMES))
