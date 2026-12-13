@@ -1,6 +1,42 @@
 \chapter{Experimental Evaluation}
 % Owner: member 3. Page budget: approximately 3 pages.
 \section{Experimental setup and reproducibility}
+The benchmark scripts are run from the repository root with
+\texttt{python -m benchmarks.bench\_schemes} and
+\texttt{python -m benchmarks.bench\_block\_validation}. Both accept an
+\texttt{--iterations} argument and an \texttt{--output-dir} argument. They
+record CSV measurements and produce PNG plots under
+\texttt{benchmarks/results/}, which is excluded from version control so that
+machine-specific results are not mistaken for source files. Report the Python
+version and operating system with any timing results; the block benchmark
+prints both alongside its measurements.
+
 \section{Key and signature sizes; keygen/sign/verify timings}
+The signature benchmark reads advertised key and signature sizes from the
+scheme registry and measures the median runtime of key generation, signing,
+and verification separately. It validates one signature before timing. A
+scheme whose implementation raises \texttt{NotImplementedError} is recorded
+as unavailable rather than assigned a fabricated measurement. The current
+ECDSA and EdDSA implementations are supplied by other project members, so
+comparative measurements against reference libraries remain dependent on
+those implementations and their test vectors. The dummy scheme is included
+only as a development diagnostic; its timings do not represent secure
+cryptography.
+
 \section{Block validation throughput at 100, 500, and 1000 transactions}
+The chain benchmark creates one block for each of the three transaction
+counts, then measures repeated full-chain validation and reports the median
+time and transactions per second. It uses difficulty zero to exclude mining
+time and the opt-in dummy scheme to provide working signatures while keeping
+the ledger benchmark independent of unfinished cryptographic implementations.
+Consequently, these numbers characterize this in-memory validation path with
+dummy signatures, not production cryptographic throughput.
+
 \section{From-scratch and reference-library comparison}
+A meaningful comparison of the project implementations with independent
+reference libraries must use identical keys, messages, signature options,
+verification checks, and runtime conditions. That comparison cannot yet be
+reported: the project ECDSA and EdDSA implementations are unfinished. The
+benchmark outputs deliberately identify unavailable implementations, and no
+cross-library performance conclusion is drawn until both implementations and
+their conformance tests are complete.

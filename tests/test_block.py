@@ -1,5 +1,7 @@
 """Tests for proof-of-work mining."""
 
+import pytest
+
 from chain.block import Block
 
 
@@ -39,3 +41,12 @@ def test_has_valid_pow_rejects_out_of_range_difficulty() -> None:
     block = Block(0, "0" * 64, "0" * 64, 0, 257)
 
     assert not block.has_valid_pow()
+
+
+def test_difficulty_must_be_an_integer_not_a_boolean_or_string() -> None:
+    for difficulty_bits in (True, "8", None):
+        block = Block(0, "0" * 64, "0" * 64, 0, difficulty_bits)
+
+        assert not block.has_valid_pow()
+        with pytest.raises(ValueError):
+            block.mine()

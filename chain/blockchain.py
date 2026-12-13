@@ -2,9 +2,21 @@
 
 from chain.block import Block
 from chain.merkle import merkle_root
+from chain.schemes import SCHEMES
 from chain.transaction import Transaction
 
 _GENESIS_PREV_HASH = "0" * 64
+
+
+def _registered_public_key_sizes() -> set[int]:
+    """Return the public-key sizes advertised by the current scheme registry."""
+    return {
+        scheme.PUBLIC_KEY_SIZE
+        for scheme in SCHEMES.values()
+        if isinstance(scheme.PUBLIC_KEY_SIZE, int)
+        and not isinstance(scheme.PUBLIC_KEY_SIZE, bool)
+        and scheme.PUBLIC_KEY_SIZE > 0
+    }
 
 
 class Blockchain:
@@ -26,6 +38,49 @@ class Blockchain:
         self.difficulty_bits = difficulty_bits
         self.blocks: list[tuple[Block, list[Transaction]]] = []
 
+    def add_block(
+        self,
+        transactions: list[Transaction],
+        timestamp: int | None = None,
+    ) -> Block:
+        """Mine and append a validated block containing the supplied transactions."""
+        if not isinstance(transactions, list):
+            raise ValueError("transactions must be a list")
+        if timestamp is None:
+            timestamp = len(self.blocks) + 1
+        if (
+            not isinstance(timestamp, int)
+            or isinstance(timestamp, bool)
+            or timestamp < 0
+        ):
+            raise ValueError("timestamp must be a non-negative integer")
+
+        previous_hash = (
+            self.blocks[-1][0].hash() if self.blocks else _GENESIS_PREV_HASH
+        )
+        try:
+            root = merkle_root(
+                [bytes.fromhex(transaction.txid()) for transaction in transactions]
+            ).hex()
+        except (AttributeError, TypeError, ValueError):
+            raise ValueError("transactions contain an invalid transaction ID") from None
+
+        block = Block(
+            index=len(self.blocks),
+            prev_hash=previous_hash,
+            merkle_root=root,
+            timestamp=timestamp,
+            difficulty_bits=self.difficulty_bits,
+        )
+        block.mine()
+        self.blocks.append((block, transactions))
+
+        is_valid, reason = self.validate_chain_with_reason()
+        if not is_valid:
+            self.blocks.pop()
+            raise ValueError(reason)
+        return block
+
     def validate_chain(self) -> bool:
         """Validate linkage, proof of work, Merkle roots, signatures, nonces, and balances."""
         is_valid, _ = self.validate_chain_with_reason()
@@ -39,6 +94,7 @@ class Blockchain:
             or not 0 <= self.difficulty_bits <= 256
         ):
             return False, "The chain has an invalid proof-of-work difficulty."
+        public_key_sizes = _registered_public_key_sizes()
         balances = dict(self.genesis_balances)
         for address, balance in balances.items():
             if (
@@ -54,7 +110,7 @@ class Blockchain:
                 address_bytes = bytes.fromhex(address)
             except ValueError:
                 return False, "A genesis account address is not valid hexadecimal."
-            if address_bytes.hex() != address or len(address_bytes) not in {32, 33}:
+            if address_bytes.hex() != address or len(address_bytes) not in public_key_sizes:
                 return False, (
                     "A genesis address is non-canonical or has an invalid key length."
                 )
@@ -128,7 +184,7 @@ class Blockchain:
                     return False, f"Block {expected_index} contains an invalid recipient address."
                 if (
                     recipient_key.hex() != transaction.recipient
-                    or len(recipient_key) not in {32, 33}
+                    or len(recipient_key) not in public_key_sizes
                 ):
                     return False, f"Block {expected_index} has a non-canonical recipient address."
 

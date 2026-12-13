@@ -136,3 +136,34 @@ def test_chain_default_difficulty_and_invalid_configuration() -> None:
     for difficulty_bits in (-1, 257, True):
         with pytest.raises(ValueError):
             Blockchain(difficulty_bits=difficulty_bits)
+
+
+def test_chain_rejects_addresses_outside_registered_key_sizes() -> None:
+    chain = Blockchain({("00" * 64): 10})
+
+    assert not chain.validate_chain()
+
+
+def test_add_block_mines_appends_and_returns_block() -> None:
+    chain = _new_chain()
+
+    block = chain.add_block([], timestamp=42)
+
+    assert len(chain.blocks) == 1
+    assert chain.blocks[0] == (block, [])
+    assert block.index == 0
+    assert block.prev_hash == _ZERO_HASH
+    assert block.timestamp == 42
+    assert block.difficulty_bits == chain.difficulty_bits
+    assert block.has_valid_pow()
+    assert chain.validate_chain()
+
+
+def test_add_block_rejects_invalid_transaction_atomically() -> None:
+    chain = _new_chain()
+    original_blocks = chain.blocks.copy()
+
+    with pytest.raises(ValueError):
+        chain.add_block([object()])
+
+    assert chain.blocks == original_blocks
