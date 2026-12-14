@@ -1,6 +1,53 @@
 \chapter{Blockchain Design}
 % Owner: member 3. Page budget: approximately 3 pages.
 \section{Transaction model and canonical encoding}
+Transactions contain sender and recipient public keys as lowercase hexadecimal
+strings, an integer amount, an account nonce, a timestamp, a scheme identifier,
+and a hexadecimal signature. The signing payload is the ASCII encoding of the
+domain tag \texttt{ARMO-BC-v1}, a separator, and a compact JSON array in this
+fixed order: scheme identifier, sender, recipient, amount, account nonce, and
+timestamp. The signature is excluded from that payload. The transaction ID is
+SHA-256 over the payload, a separator, and the ASCII signature. Including the
+scheme identifier in the signed fields prevents a signature from being
+reinterpreted under another registered scheme.
+
 \section{Scheme dispatch and signature integration}
+\texttt{Transaction.sign\_with} and \texttt{Transaction.verify} dispatch by
+the scheme identifier through the shared registry. A scheme advertises its
+public-key and signature sizes and supplies key generation, signing, and
+verification functions. Verification rejects unknown schemes, malformed or
+non-canonical hexadecimal encodings, and key or signature lengths that do not
+match the selected scheme. The registry includes ECDSA and EdDSA contracts;
+the dummy HMAC-based scheme is opt-in for local development and is insecure.
+
 \section{Merkle tree and proof of work}
+Each transaction ID, decoded from hexadecimal, is a Merkle leaf. The leaf
+bytes are SHA-256 hashed, and each parent is SHA-256 of the concatenation of
+its two child hashes. An unpaired final hash at any level is duplicated. The
+empty tree is defined as SHA-256 of the empty byte string. This duplication
+convention has a structural ambiguity: a three-leaf tree and the same tree
+with its last leaf explicitly repeated have identical roots.
+
+The block header is compact JSON containing the block index, previous block
+hash, Merkle root, timestamp, chain-configured difficulty in leading-zero
+bits, and proof-of-work nonce. SHA-256 of this header is the block hash.
+Mining increments the nonce until the hash has the required number of leading
+zero bits. The blockchain owns a fixed difficulty (16 bits by default) and
+rejects blocks that declare a different value. This project does not implement
+difficulty retargeting.
+
 \section{Account state and chain validation}
+A blockchain starts with a mapping of canonical public-key addresses to
+non-negative integer balances. Transfers have positive integer amounts and
+must carry the next nonce for their sender. Validation processes blocks in
+order, checking block metadata, linkage, proof of work, recomputed Merkle
+roots, registered-key address sizes, transaction signatures, account nonces,
+and sufficient funds. Transfers have no fees. Validation reconstructs account
+state from the genesis balances rather than mutating them.
+
+\texttt{Blockchain.add\_block} computes the previous hash and Merkle root,
+mines the candidate block, appends it, then validates the resulting chain. If
+validation fails, it removes the candidate and raises an error. The chain is
+an in-memory, single-process model: it does not provide persistence, peer
+communication, fork choice, or distributed consensus. Timestamps are checked
+for non-negative integer values, but are not required to be monotonic.

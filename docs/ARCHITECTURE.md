@@ -22,7 +22,9 @@ flowchart LR
    scheme type, in a fixed documented field order, but excludes the signature.
 3. The selected scheme signs the payload. The transaction ID, derived from a
    canonical representation, is used as a Merkle leaf.
-4. The block commits to the Merkle root and a proof-of-work header.
+4. The block commits to the Merkle root and a proof-of-work header. The chain
+   owns one difficulty target (16 leading zero bits by default); validation
+   rejects blocks that declare a different target.
 5. Chain validation checks block linkage, proof of work, recomputed Merkle root,
    scheme-selected signatures, account nonces, and sufficient balances. The
    account model has genesis balances and no fees.
