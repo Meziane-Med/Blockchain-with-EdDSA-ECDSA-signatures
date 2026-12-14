@@ -217,18 +217,71 @@ Verifier setting & $(r,s)$ low $s$ & $(r,n-s)$ high $s$ \\
 \paragraph{Implications and limits.}
 Malleability does not reveal keys or allow signing new messages. It matters when an identifier is
 computed over the signature bytes, because a third party could change the identifier of a transaction
-without invalidating it. Whether the project's transaction identifier includes the signature depends on
-the blockchain implementation and is not claimed here. Ed25519 verification rejects $S \ge L$,
+without invalidating it. In this project the transaction identifier is a SHA-256 hash of the signing
+payload and the signature, so a malleated signature does change the identifier. The chain nevertheless
+rejects such a transaction, because its signature check uses the verifier's default low-$s$ rule
+(Section~\ref{sec:replay}). Ed25519 verification rejects $S \ge L$,
 so its signatures are not malleable in this way \cite{rfc8032}.
 
 \section{Transaction replay and account nonces}
 \label{sec:replay}
-\textbf{[PENDING: depends on the blockchain implementation of Member 3.]}
-The planned demonstration shows that, without an account nonce, an identical signed transaction can
-be applied twice, and that enforcing sequential account nonces rejects the replay. The required
-interface is documented in \texttt{docs/REPLAY\_INTERFACE.md}. No replay result is reported because
-the experiment has not been run. This report distinguishes three nonces: the ECDSA nonce $k$, the
-account nonce, and the proof-of-work nonce.
+\paragraph{Weakness.}
+A signature stays valid forever. If a chain checks only the signature and the balance, an observer
+can resubmit the same signed transaction and move the funds again, without any key. This report
+distinguishes three nonces: the ECDSA nonce $k$ inside each signature, the account nonce that the
+chain checks, and the proof-of-work nonce that miners vary.
+
+\paragraph{Mechanism in the project.}
+The account nonce is part of the signed payload, so changing it invalidates the signature. During
+validation the chain keeps, for every sender, the next expected nonce, starting at 0, and accepts a
+transaction only if its nonce equals that value. After an accepted transaction the counter increases
+by one. A replay therefore carries a nonce that is already used and fails. The rule is evaluated
+in chain order, so it also applies to two copies of a transaction inside one block.
+
+\paragraph{Method.}
+The demonstration (\texttt{attacks/\allowbreak replay.py}) and its tests
+(\texttt{tests/\allowbreak test\_replay.py}) use the
+project's own \texttt{Blockchain} and \texttt{Transaction}, laboratory keys, and the public
+\texttt{add\_block} interface. They are written for ECDSA and Ed25519; the results below were measured with ECDSA
+transactions, and the Ed25519 runs depend on merging the EdDSA implementation.
+
+\paragraph{Results with enforcement enabled (the project default).}
+Table~\ref{tab:replay} lists the executed cases, measured with ECDSA transactions. In every case the rejected block left the chain
+unchanged.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{|p{6.2cm}|p{3.2cm}|}
+\hline
+Case & Outcome \\
+\hline
+Nonce 0 submitted once & accepted \\
+Identical transaction submitted again & rejected (incorrect account nonce) \\
+Identical transaction twice in one block & rejected \\
+Nonces 0, 1, 2, 3 in order, in separate blocks or in one block & accepted \\
+A nonce that skips ahead & rejected \\
+A used lower nonce after higher ones & rejected \\
+Nonces in the wrong order in one block & rejected \\
+Nonce changed after signing & signature invalid \\
+Malleated ECDSA signature, same nonce & rejected (signature) \\
+\hline
+\end{tabular}
+\caption{Replay and account-nonce cases with enforcement enabled.}
+\label{tab:replay}
+\end{table}
+
+\paragraph{Comparison with enforcement disabled.}
+\textbf{[PENDING: the chain has no switch to turn the nonce check off yet. It was requested from
+Member 3, see \texttt{docs/REPLAY\_INTERFACE.md}.]}
+The code and tests for this case are written and run automatically when the switch exists. The
+expected result is that the second submission is accepted and the sender is debited twice. No such
+result is reported here because it has not been measured on the project's chain.
+
+\paragraph{Limits.}
+The chain has no chain identifier in the signed payload, so replay of a transaction on a different
+chain is not addressed. The account-nonce rule is the only replay protection, and a lost or skipped
+nonce blocks all later transactions of that sender.
 
 \section{Mitigations}
 \label{sec:mitigations}
@@ -243,7 +296,7 @@ Weakness & Mitigation & Status \\
 Nonce reuse & Deterministic nonces, RFC 6979 \cite{rfc6979} & default of \texttt{sign}; tested \\
 Biased nonces & Deterministic nonces \cite{rfc6979,breitnerheninger19} & default of \texttt{sign}; theory only \\
 Malleability & Low-$s$ rule in the verifier & \texttt{require\_low\_s} default on; tested \\
-Replay & Sequential account nonce & pending (Member 3) \\
+Replay & Sequential account nonce, checked by the chain & enforced by default; tested \\
 \hline
 \end{tabular}
 \caption{Weaknesses, mitigations and project status.}
@@ -258,7 +311,7 @@ Replay & Sequential account nonce & pending (Member 3) \\
   \item The demonstrations use laboratory keys and the project's own code. They show the
         mathematics of each weakness, not an attack on any deployed system.
   \item The Ed25519 project code was not yet available for comparison with the RFC~8032 vectors, and
-        the replay experiment has not been run.
+        the replay case with enforcement disabled has not been run.
   \item secp256k1 reference vectors come from libraries, not from a standard.
   \item Deterministic nonces still depend on good key generation and remain exposed to
         side-channel and fault attacks \cite{rfc6979,poddebniak18}.

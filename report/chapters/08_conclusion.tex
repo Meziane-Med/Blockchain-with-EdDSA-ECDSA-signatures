@@ -19,13 +19,16 @@ results.
         verifier, enabled by default, rejects it.
   \item Biased nonces were analysed theoretically through the Hidden Number Problem, with sources,
         but no experiment was performed.
-  \item \textbf{[PENDING: replay demonstration and account-nonce results, which depend on the
-        blockchain implementation.]}
+  \item With account-nonce enforcement, which is the chain's default, a replayed transaction was
+        rejected whether it came in a later block or in the same block, sequential nonces were
+        accepted, and skipped, reused or misordered nonces were rejected, measured with ECDSA
+        transactions. \textbf{[PENDING: the same runs with Ed25519 transactions, and the comparison
+        with enforcement disabled.]}
 \end{itemize}
 
 \section{Limitations and future work}
 The implementations are educational and not constant time, the network is simulated in a single
 process, and the experiments use laboratory keys only. Future work includes completing the Ed25519
-comparison and the replay experiment, adding a reproducible biased-nonce experiment, and testing
+comparison and the replay case with enforcement disabled, adding a reproducible biased-nonce experiment, and testing
 signature verification against adversarial inputs such as the edge cases of the cofactor rule
 \cite{rfc8032}.
