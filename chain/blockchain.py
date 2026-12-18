@@ -26,8 +26,15 @@ class Blockchain:
         self,
         genesis_balances: dict[str, int] | None = None,
         difficulty_bits: int = 16,
+        *,
+        enforce_account_nonce: bool = True,
     ) -> None:
-        """Initialize genesis balances and the chain-wide proof-of-work target."""
+        """Initialize genesis balances and the chain-wide proof-of-work target.
+
+        ``enforce_account_nonce=False`` is UNSAFE and exists only for the replay
+        security laboratory: it disables the per-sender nonce comparison, so a signed
+        transaction can be replayed. Signature, balance and field checks stay active.
+        """
         if (
             not isinstance(difficulty_bits, int)
             or isinstance(difficulty_bits, bool)
@@ -36,6 +43,7 @@ class Blockchain:
             raise ValueError("difficulty_bits must be an integer between 0 and 256")
         self.genesis_balances = dict(genesis_balances or {})
         self.difficulty_bits = difficulty_bits
+        self.enforce_account_nonce = bool(enforce_account_nonce)
         self.blocks: list[tuple[Block, list[Transaction]]] = []
 
     def add_block(
@@ -191,7 +199,9 @@ class Blockchain:
                 sender = transaction.sender
                 if sender not in balances:
                     return False, f"Block {expected_index} has an unknown sender."
-                if transaction.account_nonce != next_nonces.get(sender, 0):
+                if self.enforce_account_nonce and transaction.account_nonce != next_nonces.get(
+                    sender, 0
+                ):
                     return False, f"Block {expected_index} has an incorrect account nonce."
                 if balances.get(sender, 0) < transaction.amount:
                     return False, f"Block {expected_index} spends more than the sender's balance."
