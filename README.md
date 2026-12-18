@@ -30,4 +30,12 @@ python -m pytest -q
 - [Pending decisions](docs/DECISIONS.md)
 - [Report skeleton](report/main.tex)
 
-Run `make test`, `make lint`, or `make bench` for the corresponding workflow. Issues can be previewed with `python scripts/create_issues.py --dry-run`; actual issue creation requires an authenticated GitHub CLI (`gh auth login`).
+Run `make test`, `make lint`, or `make bench` for the corresponding workflow.
+The benchmark commands write CSV measurements and PNG plots to
+`benchmarks/results/`. Chain validation benchmarking uses the insecure
+development-only dummy signature scheme to isolate ledger validation; it is
+not suitable for security or production use. Use
+`python -m benchmarks.bench_schemes --iterations 100` or
+`python -m benchmarks.bench_block_validation --iterations 5` to choose sample
+counts. Issues can be previewed with `python scripts/create_issues.py --dry-run`;
+actual issue creation requires an authenticated GitHub CLI (`gh auth login`).

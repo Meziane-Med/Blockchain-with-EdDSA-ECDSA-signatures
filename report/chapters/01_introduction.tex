@@ -1,5 +1,35 @@
 \chapter{Introduction}
-% Owner: member 4. Page budget: approximately 1 page.
+\label{chap:introduction}
+% Owner: member 4.
 \section{Context and motivation}
+A blockchain is an append-only sequence of blocks whose transactions are authenticated by
+digital signatures \cite{bitcoin}. The security of the ledger therefore rests on the signature
+scheme and on how it is used. This project builds an educational account-based blockchain whose
+transactions are signed either with ECDSA over secp256k1 \cite{sec2,rfc6979} or with
+Ed25519 \cite{rfc8032}.
+
+The two schemes differ in how they handle the per-signature secret. ECDSA needs a fresh nonce for
+every signature, which may be random or derived deterministically as specified in RFC~6979.
+Ed25519 derives its nonce deterministically from the private key and the message, and does not
+require a source of randomness when signing \cite{rfc8032}. These differences determine which
+misuse failures are possible and are the starting point of the security analysis.
+
 \section{Objectives and research questions}
+The project has an implementation goal and a security goal. The security goal is organized around
+three questions:
+\begin{enumerate}
+  \item Do the project implementations reproduce the official test vectors of RFC~6979 and
+        RFC~8032 (Section~\ref{sec:vectors})?
+  \item Which misuse patterns break which guarantees, namely nonce reuse, biased nonces,
+        signature malleability and transaction replay (Chapter~\ref{chap:security})?
+  \item How do the two schemes compare in cost inside the chain (Chapter~7)?
+\end{enumerate}
+
 \section{Contributions and report organization}
+Chapter~2 gives the mathematical foundations, Chapter~3 describes ECDSA on secp256k1, and
+Chapter~4 describes EdDSA and Ed25519. Chapter~5 presents the blockchain design. Chapter~6 is the
+security analysis: it checks the implementations against official test vectors, demonstrates nonce
+reuse and signature malleability in a controlled laboratory, analyses biased nonces theoretically, and
+discusses mitigations and limitations. Chapter~7 reports the experimental evaluation and Chapter~8
+concludes. All security experiments use laboratory keys and the project's own educational code. None
+is an attack on a real system.

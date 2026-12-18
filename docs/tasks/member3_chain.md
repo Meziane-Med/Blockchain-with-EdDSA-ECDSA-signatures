@@ -15,13 +15,18 @@ cryptography or curve arithmetic.
 
 ## Checklist
 
-- [ ] **T3.1** Maintain CI and pytest configuration for Python 3.10 and 3.12.
-- [ ] **T3.2** Implement transaction canonical payload, ID, signing, and verification.
-- [ ] **T3.3** Implement Merkle roots with documented odd-leaf duplication behavior.
-- [ ] **T3.4** Implement block headers, hashing, and proof-of-work mining.
-- [ ] **T3.5** Implement account balances, genesis allocations, and nonce accounting.
-- [ ] **T3.6** Implement complete chain validation and scheme registry integration.
+- [x] **T3.1** Maintain CI and pytest configuration for Python 3.10 and 3.12.
+- [x] **T3.2** Implement transaction canonical payload, ID, signing, and verification.
+- [x] **T3.3** Implement Merkle roots with documented odd-leaf duplication behavior.
+- [x] **T3.4** Implement block headers, hashing, and proof-of-work mining.
+- [x] **T3.5** Implement account balances, genesis allocations, and nonce accounting.
+- [x] **T3.6** Implement complete chain validation and scheme registry integration.
 - [ ] **T3.7** Implement scheme and block-validation benchmarks, comparisons, and plots.
+
+T3.6 is exercised with the development-only dummy scheme. End-to-end testing
+with ECDSA and EdDSA, and cross-library performance comparisons in T3.7, await
+the implementations and conformance tests owned by members 1 and 2. Benchmark
+harnesses and the dummy-backed chain validation measurement are available now.
 
 ## Report and oral
 
