@@ -1,0 +1,44 @@
+{
+  "source": "NOT an RFC vector (RFC 6979 Appendix A has no secp256k1 vectors). Generated with python-ecdsa 0.19.2 sign_deterministic (RFC 6979, SHA-256, raw r||s, no low-s normalisation) and each signature verified with pyca/cryptography.",
+  "curve": "secp256k1",
+  "hash": "SHA-256",
+  "key_derivation": "private_key = int(SHA-256(label)) mod (n-1) + 1, laboratory keys only",
+  "vectors": [
+    {
+      "id": "armo-vector-key-1 sample",
+      "private_key": "f73202839ba2719460806d6375f34a49b8da79430512ded110e6436be8e9bc41",
+      "public_key_compressed": "02d80a4a971da2ab20b1ba1e229582753712b9f18ec02207be9a537710a1be1d1e",
+      "message": "sample",
+      "r": "86a05c0ef6232518ad88f29b63c394bac5047094571f2ad7a52e85305e54ae87",
+      "s": "32a5277efadfc00cdac7ebb5b3a8866c77ba0ca6ee654d112b07f35f6b3b659c",
+      "s_is_low": true
+    },
+    {
+      "id": "armo-vector-key-1 test",
+      "private_key": "f73202839ba2719460806d6375f34a49b8da79430512ded110e6436be8e9bc41",
+      "public_key_compressed": "02d80a4a971da2ab20b1ba1e229582753712b9f18ec02207be9a537710a1be1d1e",
+      "message": "test",
+      "r": "bb7d90c0aa789b580239ed240b491d44b27653b8799b0eff16db5d41af75c719",
+      "s": "287c74c5cad595a0d53d44175a346feb82b6a9d9c4ec8a77f6ddea8ad90520c1",
+      "s_is_low": true
+    },
+    {
+      "id": "armo-vector-key-2 sample",
+      "private_key": "1b68d32e9096a52f1452a0dea5a6d5602225cae155ef1672b6b7505cb88dce90",
+      "public_key_compressed": "0207101825d46039fc603c3eb8e5de5691a1b332d2330d51f46edad8f030b280e3",
+      "message": "sample",
+      "r": "19e1765949da4a9598c9c146e7c9a18a81b37c56621fe8ff52644577f24ce052",
+      "s": "f643ade99e89200354a6f24b277b223d65e2df56cc7a3b271bbf64c5d9253176",
+      "s_is_low": false
+    },
+    {
+      "id": "armo-vector-key-2 test",
+      "private_key": "1b68d32e9096a52f1452a0dea5a6d5602225cae155ef1672b6b7505cb88dce90",
+      "public_key_compressed": "0207101825d46039fc603c3eb8e5de5691a1b332d2330d51f46edad8f030b280e3",
+      "message": "test",
+      "r": "561e4b16b41fd1e2473d28fffb6f48fcc4730ce106df05e4677fc7c62d8c22fe",
+      "s": "9f9bd8a4db2cbc83229acbdaf3feafbbbe242b51d49eb3ccc956e2a0040ef965",
+      "s_is_low": false
+    }
+  ]
+}

@@ -1,27 +1,42 @@
-% Verify every entry against its authoritative source before citing it.
+% Every entry below was checked against its authoritative source (see "verified" notes).
+% Add new entries only after the same check: title, author/organisation, venue, URL, and the
+% exact section that supports the claim.
+
+% verified: rfc-editor.org text (title, author, August 2013) and datatracker BibTeX (DOI).
+% Used for: nonce generation Sec. 3.2; test vectors Appendix A.2.5; bias warning Sec. 1.
 @misc{rfc6979,
   author       = {Thomas Pornin},
-  title        = {{RFC 6979}: Deterministic Usage of the Digital Signature Algorithm (DSA) and Elliptic Curve Digital Signature Algorithm (ECDSA)},
+  title        = {{RFC 6979}: Deterministic Usage of the Digital Signature Algorithm ({DSA}) and Elliptic Curve Digital Signature Algorithm ({ECDSA})},
   year         = {2013},
-  howpublished = {RFC 6979},
+  month        = aug,
+  howpublished = {RFC 6979, \url{https://www.rfc-editor.org/info/rfc6979}},
   doi          = {10.17487/RFC6979}
 }
 
+% verified: rfc-editor.org info page (authors, January 2017, DOI) and RFC text.
+% Used for: Ed25519 Sec. 5.1; test vectors Sec. 7.1; determinism Sec. 8.2;
+% malleability Sec. 8.4; cofactor in verification Sec. 8.8.
 @misc{rfc8032,
   author       = {Simon Josefsson and Ilari Liusvaara},
-  title        = {{RFC 8032}: Edwards-Curve Digital Signature Algorithm (EdDSA)},
+  title        = {{RFC 8032}: Edwards-Curve Digital Signature Algorithm ({EdDSA})},
   year         = {2017},
-  howpublished = {RFC 8032},
+  month        = jan,
+  howpublished = {RFC 8032, \url{https://www.rfc-editor.org/info/rfc8032}},
   doi          = {10.17487/RFC8032}
 }
 
+% verified: secg.org PDF title page (Certicom Research, January 27, 2010, Version 2.0).
+% Used for: secp256k1 parameters Sec. 2.4.1 (p, a=0, b=7, G, n, h=1).
 @misc{sec2,
-  author       = {{Standards for Efficient Cryptography Group}},
-  title        = {SEC 2: Recommended Elliptic Curve Domain Parameters},
+  author       = {{Certicom Research}},
+  title        = {{SEC} 2: Recommended Elliptic Curve Domain Parameters, Version 2.0},
   year         = {2010},
-  howpublished = {Version 2.0}
+  month        = jan,
+  howpublished = {Standards for Efficient Cryptography Group, \url{https://www.secg.org/sec2-v2.pdf}}
 }
 
+% verified: Springer Nature Link and dblp (J. Cryptogr. Eng. 2(2):77-89, published 14 Aug 2012).
+% Used for: design of Ed25519 (the RFC's own text is the normative reference).
 @article{ed25519paper,
   author  = {Daniel J. Bernstein and Niels Duif and Tanja Lange and Peter Schwabe and Bo-Yin Yang},
   title   = {High-speed high-security signatures},
@@ -33,9 +48,107 @@
   doi     = {10.1007/s13389-012-0027-1}
 }
 
+% verified: title, author and content confirmed on several mirrors of the paper.
+% NOT verified: I could not open the official host myself; open https://bitcoin.org/bitcoin.pdf
+% once and confirm before submission. Date 31 October 2008 comes from a mirror, not the author's site.
 @misc{bitcoin,
   author       = {Satoshi Nakamoto},
   title        = {Bitcoin: A Peer-to-Peer Electronic Cash System},
   year         = {2008},
-  howpublished = {White paper}
+  howpublished = {White paper, \url{https://bitcoin.org/bitcoin.pdf}}
+}
+
+% ---- T4.6: biased nonces. Each entry verified against dblp/Springer/ePrint/NIST pages. ----
+
+% verified: dblp BibTeX record conf/crypto/BonehV96 and Stanford author page (pp. 129--142).
+% Used for: definition of the Hidden Number Problem.
+@inproceedings{bonehvenkatesan96,
+  author    = {Dan Boneh and Ramarathnam Venkatesan},
+  title     = {Hardness of Computing the Most Significant Bits of Secret Keys in {Diffie-Hellman} and Related Schemes},
+  booktitle = {Advances in Cryptology -- {CRYPTO} '96},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {1109},
+  pages     = {129--142},
+  publisher = {Springer},
+  year      = {1996},
+  doi       = {10.1007/3-540-68697-5_11}
+}
+
+% verified: dblp (Des. Codes Cryptogr. 23(3):283-290) and DOI listed in Breitner-Heninger references.
+% Used for: first lattice attack on (EC)DSA with partially known nonces (heuristic).
+@article{howgravegraham01,
+  author  = {Nick Howgrave-Graham and Nigel P. Smart},
+  title   = {Lattice Attacks on Digital Signature Schemes},
+  journal = {Designs, Codes and Cryptography},
+  year    = {2001},
+  volume  = {23},
+  number  = {3},
+  pages   = {283--290},
+  doi     = {10.1023/A:1011214926272}
+}
+
+% verified: dblp record journals/joc/NguyenS02 and Springer abstract (J. Cryptology 15(3):151-176).
+% Used for: provable attack on DSA via the HNP.
+@article{nguyenshparlinski02,
+  author  = {Phong Q. Nguyen and Igor E. Shparlinski},
+  title   = {The Insecurity of the Digital Signature Algorithm with Partially Known Nonces},
+  journal = {Journal of Cryptology},
+  year    = {2002},
+  volume  = {15},
+  number  = {3},
+  pages   = {151--176},
+  doi     = {10.1007/s00145-002-0021-3}
+}
+
+% verified: researchr BibTeX and MaRDI/zbMATH review (Des. Codes Cryptogr. 30(2):201-217).
+% Used for: provable attack extended to ECDSA.
+@article{nguyenshparlinski03,
+  author  = {Phong Q. Nguyen and Igor E. Shparlinski},
+  title   = {The Insecurity of the Elliptic Curve Digital Signature Algorithm with Partially Known Nonces},
+  journal = {Designs, Codes and Cryptography},
+  year    = {2003},
+  volume  = {30},
+  number  = {2},
+  pages   = {201--217},
+  doi     = {10.1023/A:1025436905711}
+}
+
+% verified: ePrint 2019/023 and Springer page (FC 2019, LNCS 11598, pp. 3-20).
+% Used for: lattice attacks on biased nonces observed in cryptocurrencies; deterministic nonces as countermeasure.
+@inproceedings{breitnerheninger19,
+  author    = {Joachim Breitner and Nadia Heninger},
+  title     = {Biased Nonce Sense: Lattice Attacks against Weak {ECDSA} Signatures in Cryptocurrencies},
+  booktitle = {Financial Cryptography and Data Security ({FC} 2019)},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {11598},
+  pages     = {3--20},
+  publisher = {Springer},
+  year      = {2019},
+  doi       = {10.1007/978-3-030-32101-7_1}
+}
+
+% verified: NIST CSRC publication page (published 3 Feb 2023, DOI) and Federal Register notice
+% 2023-02273 (states that FIPS 186-5 keeps the deterministic ECDSA variant specified in RFC 6979).
+% The exact section number in the PDF was NOT checked; add it before citing a section.
+@techreport{fips1865,
+  author       = {{National Institute of Standards and Technology}},
+  title        = {Digital Signature Standard ({DSS})},
+  institution  = {NIST},
+  type         = {Federal Information Processing Standards Publication},
+  number       = {186-5},
+  year         = {2023},
+  month        = feb,
+  doi          = {10.6028/NIST.FIPS.186-5}
+}
+
+% verified: IEEE EuroS&P 2018 proceedings pages 338-352, DOI 10.1109/EuroSP.2018.00031 (FAU CRIS, dblp).
+% Used for: fault attacks that exploit the absence of randomness in deterministic ECDSA and EdDSA.
+@inproceedings{poddebniak18,
+  author    = {Damian Poddebniak and Juraj Somorovsky and Sebastian Schinzel and Manfred Lochter and Paul R{\"o}sler},
+  title     = {Attacking Deterministic Signature Schemes using Fault Attacks},
+  booktitle = {2018 {IEEE} European Symposium on Security and Privacy ({EuroS\&P})},
+  pages     = {338--352},
+  publisher = {IEEE},
+  year      = {2018},
+  doi       = {10.1109/EuroSP.2018.00031}
 }

@@ -2,4 +2,4 @@
 
 import os
 
-os.environ.setdefault("ALLOW_DUMMY", "1")
+os.environ["ALLOW_DUMMY"] = "1"

@@ -11,3 +11,4 @@ lint:
 
 bench:
 	python -m benchmarks.bench_schemes
+	python -m benchmarks.bench_block_validation
