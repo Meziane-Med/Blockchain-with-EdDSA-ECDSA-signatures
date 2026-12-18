@@ -1,6 +1,153 @@
 \chapter{EdDSA and Ed25519}
 % Owner: member 2. Page budget: approximately 5 pages.
+
 \section{Edwards curve and complete formulas}
+Ed25519 is the instance of EdDSA defined in RFC~8032 \cite{rfc8032}, based on
+the design of Bernstein, Duif, Lange, Schwabe and Yang \cite{ed25519paper}.
+It works on a twisted Edwards curve over the prime field
+$\mathbb{F}_p$ with $p=2^{255}-19$:
+\[
+  -x^2+y^2 = 1 + d\,x^2y^2 \pmod p,\qquad d=-\tfrac{121665}{121666}\bmod p.
+\]
+The curve has $8\ell$ points, where
+$\ell = 2^{252}+27742317777372353535851937790883648493$ is prime. The group
+therefore has cofactor $h=8$, and the standard base point $B$, with
+$B_y=\tfrac45 \bmod p$ and even $B_x$, generates the subgroup of prime order
+$\ell$. The neutral element is $(0,1)$.
+
+The group law is the unified addition formula
+\[
+  (x_1,y_1)+(x_2,y_2)=\left(
+  \frac{x_1y_2+x_2y_1}{1+d\,x_1x_2y_1y_2},\;
+  \frac{y_1y_2+x_1x_2}{1-d\,x_1x_2y_1y_2}\right).
+\]
+Because $-1$ is a square modulo $p$ and $d$ is not, both denominators are
+nonzero for every pair of curve points. The formula is therefore
+\emph{complete}: the same expression handles doubling, the neutral element and
+inverse points, with no exceptional cases. This is the main structural
+difference from the short Weierstrass form of secp256k1 used in
+Chapter~\ref{chap:ecdsa}, where the point at infinity and $P+P$ need separate
+branches. Scalar multiplication in the project uses plain double-and-add on
+this single formula.
+
 \section{Key derivation, signing, and verification}
+\paragraph{Key derivation.}
+The secret key is a 32-byte seed. It is expanded as $h=\mathrm{SHA\text{-}512}(\mathrm{seed})$.
+The first 32 bytes, read little-endian, are \emph{clamped} to give the secret
+scalar $a$: bits 0, 1 and 2 are cleared (so $a$ is a multiple of the cofactor
+8), bit 255 is cleared and bit 254 is set. The last 32 bytes form the
+\emph{prefix}, used only for nonce derivation. The public key is the
+encoding of $A=aB$.
+
+\paragraph{Signing.}
+For a message $M$ the signer computes
+\[
+  r=H(\mathrm{prefix}\,\Vert\,M)\bmod\ell,\qquad R=rB,\qquad
+  k=H(\mathrm{enc}(R)\,\Vert\,\mathrm{enc}(A)\,\Vert\,M)\bmod\ell,\qquad
+  S=(r+ka)\bmod\ell,
+\]
+where $H$ is SHA-512 read as a little-endian integer. The signature is the
+64-byte string $\mathrm{enc}(R)\,\Vert\,\mathrm{enc}(S)$. The nonce $r$ is a
+deterministic function of the secret prefix and the message: no random-number
+generator is called while signing, and two different messages cannot produce
+the same $r$ except with negligible probability. This removes by design the
+nonce-reuse and biased-nonce failures analysed for ECDSA in
+Chapter~\ref{chap:security}.
+
+\paragraph{Verification.}
+Given $(R,S)$, public key $A$ and message $M$, the verifier recomputes
+$k=H(\mathrm{enc}(R)\,\Vert\,\mathrm{enc}(A)\,\Vert\,M)\bmod\ell$ and accepts
+exactly when
+\[
+  [8][S]B = [8]R + [8][k]A .
+\]
+This is the \emph{cofactored} equation allowed by RFC~8032 \cite{rfc8032}.
+Before evaluating it the project rejects the signature unless the input has
+the right lengths, $R$ and $A$ decode to valid curve points, $S<\ell$, and
+$A$ is not of small order.
+
 \section{Encoding, cofactor, and correctness argument}
+\paragraph{Encoding.}
+A point $(x,y)$ is encoded as the 255-bit little-endian value of $y$ followed
+by one bit holding the parity of $x$, giving 32 bytes. Decoding recovers $x$
+from $x^2=(y^2-1)/(dy^2+1)$ with a modular square root, and rejects a
+non-canonical $y\ge p$, a value with no square root, and the encoding of
+$x=0$ with the sign bit set. Every public key and every $R$ passes through
+this checked decoder.
+
+\paragraph{Correctness.}
+For an honestly generated signature,
+\[
+  [S]B=[r+ka]B=rB+k(aB)=R+kA,
+\]
+so the unmultiplied equation $[S]B=R+[k]A$ already holds; multiplying both
+sides by 8 gives the cofactored check above. Hence valid signatures are always
+accepted. Conversely, an accepted signature satisfies the verification
+equation for the supplied key and message, but, as for ECDSA, acceptance does
+not say anything about how safely the key was handled.
+
+\paragraph{Cofactor and small-order keys.}
+Because $h=8$, the curve contains points of order dividing 8 outside the prime
+subgroup. Clamping makes $a$ a multiple of 8, so honest public keys lie in the
+prime-order subgroup. A hostile public key, however, may have small order, and
+such a key can make some signatures verify for many messages. Verification
+therefore rejects every public key $A$ with $[8]A=\mathcal{O}$. The
+project tests all small-order encodings explicitly. Using the cofactored
+equation also makes the result independent of the torsion component of $R$ and
+$A$, which keeps verification consistent between implementations \cite{rfc8032}.
+
+\paragraph{Canonical $S$ and malleability.}
+Since $[\ell]B=\mathcal{O}$, the value $S+\ell$ would satisfy the same group
+equation as $S$ and give a second, distinct signature for the same message.
+Requiring $S<\ell$ rejects it, so Ed25519 signatures cannot be re-encoded the
+way an ECDSA pair $(r,s)$ can be turned into $(r,n-s)$. In a blockchain this
+matters because the transaction ID hashes the signature
+(Chapter~\ref{chap:blockchain}).
+
 \section{Implementation and PyNaCl comparison}
+The implementation is split into two modules. \texttt{crypto/edwards.py}
+holds the field and curve constants copied from RFC~8032, the complete
+addition formula, double-and-add scalar multiplication, and the checked point
+encoding and decoding. \texttt{crypto/eddsa\_scheme.py} implements seed
+expansion, key generation, signing and verification, and exposes the scheme
+interface used by the blockchain: 32-byte secret seed, 32-byte public key and
+64-byte signature. Modular inverses and square roots come from the shared
+\texttt{crypto/modmath.py}.
+
+\paragraph{Testing.}
+Correctness is checked at several levels:
+\begin{itemize}
+  \item the group laws, the order of $B$ and the RFC base-point encoding;
+  \item clamping, the seed-expansion split, deterministic key generation and
+    bad seed lengths;
+  \item the official RFC~8032 section~7.1 test vectors for key generation,
+    signing and verification \cite{rfc8032};
+  \item rejection of tampered messages and signatures, of $S+\ell$, of the
+    boundary value $S=\ell$, and of every small-order public key;
+  \item a differential test against the independent \texttt{cryptography}
+    (pyca) Ed25519 implementation on random seeds and messages of lengths 0 to
+    1025 bytes: public keys and signatures are byte-for-byte identical,
+    each side verifies the other's signatures, and corrupted inputs are
+    rejected by both. A PyNaCl comparison, using
+    libsodium, runs when the package is installed.
+\end{itemize}
+The complete suite of 360 tests passes.
+
+\paragraph{Performance.}
+A single indicative measurement on the development machine (Python 3.13,
+Windows, 100-byte message, mean of 20 runs) gave about 25\,ms for key
+generation, 54\,ms for signing and 56\,ms for verification with the project
+code. The reference library signs in about 0.03\,ms and verifies in about
+0.09\,ms, roughly three orders of magnitude faster. These figures are only
+indicative: they come from one run, and the reproducible measurements are
+produced by the benchmark scripts described in Chapter~\ref{chap:evaluation}.
+The gap is expected, since the project uses affine coordinates with a modular
+inversion in every addition and arbitrary-precision Python integers, whereas
+the reference code uses optimized constant-time C.
+
+\paragraph{Limitations.}
+This implementation is educational. Python integer arithmetic and branches
+are not constant-time, so timing and memory behaviour can depend on secret
+values. Deterministic signing also removes fresh randomness, which makes
+fault attacks on a single signing operation more damaging \cite{poddebniak18}.
+The code must not protect real keys or production transactions.
