@@ -38,26 +38,13 @@ def _measure(operation, iterations: int) -> int:
 
 
 def _scheme_results(iterations: int) -> list[dict[str, int | str]]:
-    """Measure implemented schemes and record explicit rows for unfinished ones."""
+    """Measure each registered scheme's key generation, signing, and verification."""
     results = []
     for name, scheme in sorted(SCHEMES.items()):
         key_sizes = {
             "public_key_bytes": scheme.PUBLIC_KEY_SIZE,
             "signature_bytes": scheme.SIGNATURE_SIZE,
         }
-
-        def append_unavailable(metric: str, note: str) -> None:
-            results.append(
-                {
-                    "scheme": name,
-                    "metric": metric,
-                    "iterations": iterations,
-                    "median_ns": "",
-                    **key_sizes,
-                    "status": "unavailable",
-                    "note": note,
-                }
-            )
 
         def append_measured(metric: str, median_ns: int) -> None:
             results.append(
@@ -72,53 +59,20 @@ def _scheme_results(iterations: int) -> list[dict[str, int | str]]:
                 }
             )
 
-        try:
-            private_key, public_key = scheme.keygen()
-        except NotImplementedError as exc:
-            note = str(exc) or "scheme implementation is not available"
-            for metric in ("keygen", "sign", "verify"):
-                append_unavailable(metric, note)
-            continue
-
+        private_key, public_key = scheme.keygen()
         append_measured("keygen", _measure(scheme.keygen, iterations))
 
-        try:
-            signature = scheme.sign(MESSAGE, private_key)
-        except NotImplementedError as exc:
-            note = str(exc) or "scheme implementation is not available"
-            append_unavailable("sign", note)
-            append_unavailable("verify", note)
-            continue
+        signature = scheme.sign(MESSAGE, private_key)
+        append_measured(
+            "sign", _measure(lambda: scheme.sign(MESSAGE, private_key), iterations)
+        )
 
-        try:
-            sign_ns = _measure(lambda: scheme.sign(MESSAGE, private_key), iterations)
-        except NotImplementedError as exc:
-            note = str(exc) or "scheme implementation is not available"
-            append_unavailable("sign", note)
-            append_unavailable("verify", note)
-            continue
-        append_measured("sign", sign_ns)
-
-        try:
-            signature_is_valid = scheme.verify(MESSAGE, signature, public_key)
-        except NotImplementedError as exc:
-            append_unavailable(
-                "verify", str(exc) or "scheme implementation is not available"
-            )
-            continue
-        if not signature_is_valid:
+        if not scheme.verify(MESSAGE, signature, public_key):
             raise RuntimeError(f"{name} produced a signature that did not verify")
-
-        try:
-            verify_ns = _measure(
-                lambda: scheme.verify(MESSAGE, signature, public_key), iterations
-            )
-        except NotImplementedError as exc:
-            append_unavailable(
-                "verify", str(exc) or "scheme implementation is not available"
-            )
-            continue
-        append_measured("verify", verify_ns)
+        append_measured(
+            "verify",
+            _measure(lambda: scheme.verify(MESSAGE, signature, public_key), iterations),
+        )
     return results
 
 
@@ -181,8 +135,6 @@ def main(argv: list[str] | None = None) -> None:
                 f"({result['public_key_bytes']} B public key, "
                 f"{result['signature_bytes']} B signature)"
             )
-        else:
-            print(f"{result['scheme']} {result['metric']}: unavailable ({result['note']})")
 
 
 if __name__ == "__main__":

@@ -4,8 +4,8 @@ import hashlib
 
 import pytest
 
-from crypto.edwards import B, decode_point, is_on_curve, l, scalar_multiply
 from crypto.eddsa_scheme import expand_seed, keygen
+from crypto.edwards import B, decode_point, is_on_curve, l, scalar_multiply
 
 
 def test_clamping():

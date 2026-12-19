@@ -11,4 +11,4 @@ RFC hex values are copied from the RFC text, never typed from memory. Each vecto
 RFC 6979 has no secp256k1 vectors, so that file is reference-library data only.
 
 Each fixture is checked twice: by an independent library (pyca/cryptography) and by the project code.
-Ed25519 project tests skip until Member 2 implements EdDSA.
+Ed25519 project tests validate the implementation against all five RFC vectors.

@@ -11,21 +11,14 @@ from attacks.replay import (
     lab_keypair,
     new_lab_chain,
     signed_transfer,
-    supports_nonce_switch,
     try_add_block,
 )
 
 SCHEMES = ["ecdsa", "eddsa"]
-needs_switch = pytest.mark.skipif(
-    not supports_nonce_switch(), reason="Blockchain has no enforce_account_nonce option yet"
-)
 
 
 def _keys(scheme: str, label: bytes) -> tuple[bytes, bytes]:
-    try:
-        return lab_keypair(scheme, label)
-    except NotImplementedError:
-        pytest.skip(f"{scheme} not implemented yet")
+    return lab_keypair(scheme, label)
 
 
 @pytest.fixture(params=SCHEMES)
@@ -136,7 +129,6 @@ def test_malleated_ecdsa_signature_is_rejected_by_the_chain() -> None:
     assert not try_add_block(new_lab_chain({alice[1].hex(): GENESIS_AMOUNT}), [twin])[0]
 
 
-@needs_switch
 @pytest.mark.parametrize("scheme", SCHEMES)
 def test_replay_is_accepted_without_enforcement_and_debits_twice(scheme: str) -> None:
     """With the nonce check off, the same signed transfer moves funds twice."""
@@ -153,7 +145,6 @@ def test_replay_is_accepted_without_enforcement_and_debits_twice(scheme: str) ->
     assert state[bob[1].hex()] == 2 * TRANSFER_AMOUNT
 
 
-@needs_switch
 def test_disabled_enforcement_still_requires_a_valid_signature() -> None:
     """Switching the nonce check off must not weaken signature verification."""
     alice, bob = _keys("ecdsa", b"test-replay-alice"), _keys("ecdsa", b"test-replay-bob")
@@ -169,7 +160,4 @@ def test_demo_runs_and_reports_both_halves(capsys: pytest.CaptureFixture[str]) -
     output = capsys.readouterr().out
     assert "identical transfer submitted again accepted: False" in output
     assert "chain unchanged: blocks=1, valid=True" in output
-    if supports_nonce_switch():
-        assert "alice was debited twice for one signed transfer: True" in output
-    else:
-        assert "not available" in output
+    assert "alice was debited twice for one signed transfer: True" in output

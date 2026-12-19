@@ -4,8 +4,8 @@ import hashlib
 import os
 
 from crypto.edwards import (
-    B,
     IDENTITY,
+    B,
     decode_point,
     encode_point,
     l,
@@ -48,7 +48,7 @@ def _sha512_mod_l(data: bytes) -> int:
 
 
 def is_small_order(point: tuple[int, int]) -> bool:
-    """True if [8]P is the neutral element (P lies in the torsion subgroup)."""
+    """Return whether [8]P is the neutral element (P lies in the torsion subgroup)."""
     return scalar_multiply(8, point) == IDENTITY
 
 

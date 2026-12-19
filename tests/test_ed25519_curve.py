@@ -3,8 +3,17 @@
 import pytest
 
 from crypto.edwards import (
-    B, Bx, By, IDENTITY, d, decode_point, encode_point, is_on_curve, l, p,
-    point_add, scalar_multiply,
+    IDENTITY,
+    B,
+    By,
+    d,
+    decode_point,
+    encode_point,
+    is_on_curve,
+    l,
+    p,
+    point_add,
+    scalar_multiply,
 )
 
 
@@ -32,7 +41,8 @@ def test_group_laws():
 
 def test_base_point_encoding_matches_rfc():
     # B encodes to 0x5866...6666 (y = 4/5, x even).
-    assert encode_point(B).hex() == "5866666666666666666666666666666666666666666666666666666666666666"
+    expected = "5866666666666666666666666666666666666666666666666666666666666666"
+    assert encode_point(B).hex() == expected
 
 
 def test_encode_decode_roundtrip():

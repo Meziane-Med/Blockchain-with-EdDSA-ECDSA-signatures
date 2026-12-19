@@ -156,7 +156,10 @@ def cmd_chain_init(args: argparse.Namespace) -> None:
     for item in args.fund:
         target, _, amount = item.rpartition("=")
         if not target or not amount.isdigit() or int(amount) <= 0:
-            raise CliError(f"Bad --fund '{item}'. Use WALLET_OR_ADDRESS=AMOUNT, e.g. alice.json=100")
+            raise CliError(
+                f"Bad --fund '{item}'. Use WALLET_OR_ADDRESS=AMOUNT, "
+                "e.g. alice.json=100"
+            )
         genesis[resolve_address(target, args)] = int(amount)
     chain = Blockchain(genesis, difficulty_bits=args.difficulty)
     save_chain(chain, args.chain)
@@ -168,12 +171,21 @@ def cmd_chain_init(args: argparse.Namespace) -> None:
 def cmd_chain_status(args: argparse.Namespace) -> None:
     """Summarize the chain and list its blocks."""
     chain = load_chain(args.chain)
-    print(f"Chain {args.chain}: {len(chain.blocks)} block(s), difficulty {chain.difficulty_bits} bits")
+    print(
+        f"Chain {args.chain}: {len(chain.blocks)} block(s), "
+        f"difficulty {chain.difficulty_bits} bits"
+    )
     print("Validation: OK")
     for block, txs in chain.blocks:
-        print(f"  #{block.index}  hash {short(block.hash(), 8)}  txs {len(txs)}  pow_nonce {block.pow_nonce}")
+        print(
+            f"  #{block.index}  hash {short(block.hash(), 8)}  "
+            f"txs {len(txs)}  pow_nonce {block.pow_nonce}"
+        )
         for tx in txs:
-            print(f"      {short(tx.sender, 6)} -> {short(tx.recipient, 6)}  {tx.amount}  ({tx.scheme_type})")
+            print(
+                f"      {short(tx.sender, 6)} -> {short(tx.recipient, 6)}  "
+                f"{tx.amount}  ({tx.scheme_type})"
+            )
 
 
 def cmd_balance(args: argparse.Namespace) -> None:
@@ -213,14 +225,20 @@ def cmd_send(args: argparse.Namespace) -> None:
     save_chain(chain, args.chain)
     print(f"done (pow_nonce {block.pow_nonce})")
     print(f"Block #{block.index}  hash {short(block.hash(), 8)}")
-    print(f"Sent {args.amount}: {short(sender, 6)} -> {short(recipient, 6)}  (account nonce {nonce})")
+    print(
+        f"Sent {args.amount}: {short(sender, 6)} -> {short(recipient, 6)}  "
+        f"(account nonce {nonce})"
+    )
     print(f"New balance: {funds - args.amount}")
 
 
 def cmd_validate(args: argparse.Namespace) -> None:
     """Re-validate the whole chain."""
     chain = load_chain(args.chain)
-    print(f"Chain valid: {len(chain.blocks)} block(s) checked (PoW, Merkle, signatures, nonces, balances).")
+    print(
+        f"Chain valid: {len(chain.blocks)} block(s) checked "
+        "(PoW, Merkle, signatures, nonces, balances)."
+    )
 
 
 def cmd_demo(args: argparse.Namespace) -> None:
@@ -294,12 +312,17 @@ def menu_create_wallet(args: argparse.Namespace) -> None:
     """Menu action: create a wallet."""
     name = ask("Wallet name", "alice")
     scheme = SCHEMES[pick_option("Signature scheme", ["ECDSA (secp256k1)", "EdDSA (Ed25519)"])]
-    cmd_wallet_new(argparse.Namespace(name=name, out=None, scheme=scheme, force=False, password=None))
+    cmd_wallet_new(
+        argparse.Namespace(name=name, out=None, scheme=scheme, force=False, password=None)
+    )
 
 
 def menu_create_chain(args: argparse.Namespace) -> None:
     """Menu action: start a blockchain funded from chosen wallets."""
-    if Path(args.chain).exists() and ask(f"{args.chain} exists. Overwrite? (y/n)", "n").lower() != "y":
+    if (
+        Path(args.chain).exists()
+        and ask(f"{args.chain} exists. Overwrite? (y/n)", "n").lower() != "y"
+    ):
         return
     fund = []
     while True:
@@ -308,8 +331,14 @@ def menu_create_chain(args: argparse.Namespace) -> None:
         fund.append(f"{wallet}={amount}")
         if ask("Fund another wallet? (y/n)", "n").lower() != "y":
             break
-    difficulty = ask_number("Mining difficulty in bits (higher = slower)", 0, 24, DEFAULT_DIFFICULTY)
-    cmd_chain_init(argparse.Namespace(chain=args.chain, fund=fund, difficulty=difficulty, force=True, password=None))
+    difficulty = ask_number(
+        "Mining difficulty in bits (higher = slower)", 0, 24, DEFAULT_DIFFICULTY
+    )
+    cmd_chain_init(
+        argparse.Namespace(
+            chain=args.chain, fund=fund, difficulty=difficulty, force=True, password=None
+        )
+    )
 
 
 def menu_send(args: argparse.Namespace) -> None:
@@ -318,7 +347,11 @@ def menu_send(args: argparse.Namespace) -> None:
     recipient = pick_wallet("Send TO which wallet?", allow_address=True)
     amount = ask_number("Amount", 1, 10**9)
     password = _password_cache.get(sender) or getpass.getpass(f"Password for {sender}: ")
-    cmd_send(argparse.Namespace(chain=args.chain, sender=sender, to=recipient, amount=amount, password=password))
+    cmd_send(
+        argparse.Namespace(
+            chain=args.chain, sender=sender, to=recipient, amount=amount, password=password
+        )
+    )
     _password_cache[sender] = password
 
 
@@ -369,8 +402,13 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="cli.py", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument("--chain", default=DEFAULT_CHAIN, help=f"chain file (default {DEFAULT_CHAIN})")
-    parser.add_argument("--password", help="wallet password (otherwise prompted; avoid on shared shells)")
+    parser.add_argument(
+        "--chain", default=DEFAULT_CHAIN, help=f"chain file (default {DEFAULT_CHAIN})"
+    )
+    parser.add_argument(
+        "--password",
+        help="wallet password (otherwise prompted; avoid on shared shells)",
+    )
     top = parser.add_subparsers(dest="cmd", required=True, metavar="COMMAND")  # no command -> menu
 
     wallet = top.add_parser("wallet", help="create or inspect wallets").add_subparsers(
@@ -394,7 +432,9 @@ def build_parser() -> argparse.ArgumentParser:
     init.add_argument("--difficulty", type=int, default=DEFAULT_DIFFICULTY)
     init.add_argument("--force", action="store_true")
     init.set_defaults(func=cmd_chain_init)
-    chain.add_parser("status", help="list blocks and transactions").set_defaults(func=cmd_chain_status)
+    chain.add_parser("status", help="list blocks and transactions").set_defaults(
+        func=cmd_chain_status
+    )
     chain.add_parser("validate", help="re-validate the whole chain").set_defaults(func=cmd_validate)
 
     bal = top.add_parser("balance", help="show balances")

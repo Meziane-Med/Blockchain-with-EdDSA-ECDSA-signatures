@@ -10,12 +10,16 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import (
     Ed25519PrivateKey,
     Ed25519PublicKey,
 )
+from nacl.signing import SigningKey
 
 from crypto import eddsa_scheme
 from crypto.edwards import l
 
 RNG = random.Random(8032)
-CASES = [(RNG.randbytes(32), RNG.randbytes(RNG.choice([0, 1, 31, 64, 200, 1025]))) for _ in range(40)]
+CASES = [
+    (RNG.randbytes(32), RNG.randbytes(RNG.choice([0, 1, 31, 64, 200, 1025])))
+    for _ in range(40)
+]
 
 
 def _ref_public(seed: bytes) -> bytes:
@@ -59,7 +63,11 @@ def test_corrupted_inputs_agree_with_reference(seed, msg):
     for i in (0, 31, 32, 63):
         bad = bytearray(sig)
         bad[i] ^= 0x01
-        assert eddsa_scheme.verify(msg, bytes(bad), pk) == _ref_accepts(pk, bytes(bad), msg) is False
+        assert (
+            eddsa_scheme.verify(msg, bytes(bad), pk)
+            == _ref_accepts(pk, bytes(bad), msg)
+            is False
+        )
     assert not eddsa_scheme.verify(msg + b"x", sig, pk)
     assert not _ref_accepts(pk, sig, msg + b"x")
 
@@ -74,9 +82,8 @@ def test_s_plus_l_rejected_by_both():
     assert not _ref_accepts(pk, forged, msg)
 
 
-def test_pynacl_agrees_if_available():
-    nacl_signing = pytest.importorskip("nacl.signing")
+def test_pynacl_agrees():
     for seed, msg in CASES[:10]:
-        key = nacl_signing.SigningKey(seed)
+        key = SigningKey(seed)
         assert bytes(key.verify_key) == eddsa_scheme.keygen(seed)[1]
         assert key.sign(msg).signature == eddsa_scheme.sign(msg, seed)

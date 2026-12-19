@@ -2,8 +2,8 @@
 
 import pytest
 
-from crypto.edwards import IDENTITY, decode_point, encode_point, l, point_add, scalar_multiply
 from crypto.eddsa_scheme import keygen, sign, verify
+from crypto.edwards import IDENTITY, decode_point, encode_point, l, point_add, scalar_multiply
 
 # (secret key, public key, message, signature) -- RFC 8032 section 7.1
 RFC_VECTORS = [

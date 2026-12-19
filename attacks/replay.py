@@ -14,8 +14,6 @@ it is not an attack on any real system.
 
 from __future__ import annotations
 
-import inspect
-
 from chain.blockchain import Blockchain
 from chain.schemes import SCHEMES
 from chain.transaction import Transaction
@@ -23,11 +21,6 @@ from chain.transaction import Transaction
 LAB_DIFFICULTY_BITS = 8
 GENESIS_AMOUNT = 100
 TRANSFER_AMOUNT = 10
-
-
-def supports_nonce_switch() -> bool:
-    """Return True when ``Blockchain`` offers the ``enforce_account_nonce`` option."""
-    return "enforce_account_nonce" in inspect.signature(Blockchain.__init__).parameters
 
 
 def lab_keypair(scheme: str, label: bytes) -> tuple[bytes, bytes]:
@@ -41,8 +34,6 @@ def new_lab_chain(
     """Create a low-difficulty chain; pass False only for the unsafe laboratory comparison."""
     if enforce_account_nonce is None:
         return Blockchain(genesis_balances, difficulty_bits=LAB_DIFFICULTY_BITS)
-    if not supports_nonce_switch():
-        raise NotImplementedError("Blockchain has no enforce_account_nonce option yet")
     return Blockchain(
         genesis_balances,
         difficulty_bits=LAB_DIFFICULTY_BITS,
@@ -131,10 +122,6 @@ def demo(scheme: str = "ecdsa") -> None:
     _print_balances(chain, names)
 
     print("B. Account-nonce enforcement OFF (unsafe laboratory setting)")
-    if not supports_nonce_switch():
-        print("   not available: Blockchain has no enforce_account_nonce option yet")
-        print("   (requested from member 3, see docs/REPLAY_INTERFACE.md)")
-        return
     chain = new_lab_chain(genesis, enforce_account_nonce=False)
     original = signed_transfer(scheme, alice, bob[1], 0)
     accepted_first, _ = try_add_block(chain, [original])

@@ -39,17 +39,14 @@ def test_fixture_matches_reference_library(vector: dict) -> None:
 
 @pytest.mark.parametrize("vector", VECTORS, ids=IDS)
 def test_project_ed25519(vector: dict) -> None:
-    """Member 2's Ed25519 matches the RFC; skipped until it is implemented."""
+    """Member 2's Ed25519 implementation matches the RFC."""
     secret = bytes.fromhex(vector["secret_key"])
     message = bytes.fromhex(vector["message"])
-    try:
-        sk, pk = eddsa_scheme.keygen(secret)
-        signature = eddsa_scheme.sign(message, sk)
-        accepted = eddsa_scheme.verify(
-            message, bytes.fromhex(vector["signature"]), bytes.fromhex(vector["public_key"])
-        )
-    except NotImplementedError:
-        pytest.skip("EdDSA not implemented yet (member 2)")
+    sk, pk = eddsa_scheme.keygen(secret)
+    signature = eddsa_scheme.sign(message, sk)
+    accepted = eddsa_scheme.verify(
+        message, bytes.fromhex(vector["signature"]), bytes.fromhex(vector["public_key"])
+    )
     assert pk.hex() == vector["public_key"]
     assert signature.hex() == vector["signature"]
     assert accepted
