@@ -17,3 +17,17 @@ report/*.pdf
 benchmarks/results/*.png
 benchmarks/results/*.csv
 .env
+
+/alice.json
+/bob.json
+/wallet.json
+/Kamel.json
+/Wassim.json
+*.address
+/chain.json
+/data/
+/wallets/
+!benchmarks/results/scheme_benchmarks.csv
+!benchmarks/results/scheme_benchmarks.png
+!benchmarks/results/block_validation.csv
+!benchmarks/results/block_validation.png
