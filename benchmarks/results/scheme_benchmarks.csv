@@ -1,0 +1,10 @@
+scheme,metric,iterations,median_ns,public_key_bytes,signature_bytes,status,note
+dummy,keygen,20,1100,32,32,measured,
+dummy,sign,20,6950,32,32,measured,
+dummy,verify,20,7800,32,32,measured,
+ecdsa,keygen,20,6342100,33,64,measured,
+ecdsa,sign,20,3953450,33,64,measured,
+ecdsa,verify,20,4931650,33,64,measured,
+eddsa,keygen,20,110834200,32,64,measured,
+eddsa,sign,20,198132700,32,64,measured,
+eddsa,verify,20,177732100,32,64,measured,
