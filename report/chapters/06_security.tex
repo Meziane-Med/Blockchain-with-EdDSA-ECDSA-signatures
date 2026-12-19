@@ -316,3 +316,60 @@ Replay & Sequential account nonce, checked by the chain & enforced by default; t
   \item Deterministic nonces still depend on good key generation and remain exposed to
         side-channel and fault attacks \cite{rfc6979,poddebniak18}.
 \end{itemize}
+
+\section{Release-run attack demonstration outputs}
+\label{sec:release-attack-output}
+The following are the actual outputs captured from the three module commands
+on 2026-12-19. They supersede the earlier pending implementation and replay
+status statements in this chapter. All experiments use the project's own
+laboratory keys; the nonce-reuse output reports equality checks, not a private
+key value.
+
+\paragraph{ECDSA nonce reuse: \texttt{python -m attacks.nonce\_reuse}.}
+\begin{verbatim}
+LABORATORY DEMO: ECDSA nonce reuse (own lab key, not a real system)
+1. Same k used twice, so r1 == r2: True
+   r  = e0518231c3ad4424d3cf4fea9b8d893e2a45e11118425e978a135731f7da804f
+   s1 = b9357dff38627cfe18a3f30d08966beb009bf1adb1ac83d2fbb0089e4f607b43
+   s2 = 72e679f21a404eb95a9952f5aca7497c2cc1dbc481da5422f2b7207b35622da2
+2. k = (z1 - z2) / (s1 - s2) mod n
+   recovered k equals the secret nonce: True
+3. d = (s1 k - z1) / r mod n
+   recovered d equals lab private key: True
+4. recovered key reproduces the public key: True
+5. signature made with the recovered key verifies: True
+\end{verbatim}
+
+\paragraph{ECDSA malleability: \texttt{python -m attacks.malleability}.}
+\begin{verbatim}
+LABORATORY DEMO: ECDSA signature malleability (own lab key, not a real system)
+original: s is low = True
+mauled:   s' = n - s, same r = True, s is low = False
+s + s' == n: True
+                              original  mauled
+verify(require_low_s=False):   True      True
+verify(require_low_s=True ):   True      False
+signature bytes identical: False
+\end{verbatim}
+
+\paragraph{Transaction replay: \texttt{python -m attacks.replay}.}
+\begin{verbatim}
+LABORATORY DEMO: transaction replay (ecdsa, lab keys, project's own chain)
+Account nonce = per-sender counter checked by the chain. It is not the ECDSA k
+and not the proof-of-work nonce.
+A. Account-nonce enforcement ON (project default)
+   1. transfer with account_nonce=0 accepted: True
+   2. identical transfer submitted again accepted: False
+      reason: Block 1 has an incorrect account nonce.
+      chain unchanged: blocks=1, valid=True
+   3. nonces 1 and 2 in order accepted: True
+   4. nonce 5 (skipping 3 and 4) accepted: False
+      reason: Block 2 has an incorrect account nonce.
+   balances: alice=70, bob=30
+B. Account-nonce enforcement OFF (unsafe laboratory setting)
+   1. transfer accepted: True
+   2. identical transfer replayed and accepted: True
+      chain valid: True, blocks=2
+   balances: alice=80, bob=20
+   alice was debited twice for one signed transfer: True
+\end{verbatim}

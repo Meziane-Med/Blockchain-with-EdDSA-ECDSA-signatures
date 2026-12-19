@@ -1,0 +1,23 @@
+\chapter{CLI quick-start commands}
+
+\begin{verbatim}
+$repo = (Get-Location).Path
+$demo = Join-Path $env:TEMP ('armo-cli-demo-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $demo | Out-Null
+$cli = Join-Path $repo 'scripts\cli.py'
+$env:ARMO_DEMO_PASSWORD = [guid]::NewGuid().ToString('N')
+Push-Location $demo
+python $cli --password $env:ARMO_DEMO_PASSWORD wallet new --name alice --scheme ecdsa
+python $cli --password $env:ARMO_DEMO_PASSWORD wallet new --name bob --scheme eddsa
+python $cli --password $env:ARMO_DEMO_PASSWORD wallet show alice.json
+python $cli --chain chain.json chain init --fund alice.json=100 bob.json=100 --difficulty 2
+python $cli --chain chain.json --password $env:ARMO_DEMO_PASSWORD send --from alice.json --to bob.json --amount 20
+python $cli --chain chain.json --password $env:ARMO_DEMO_PASSWORD send --from bob.json --to alice.json --amount 10
+python $cli --chain chain.json chain validate
+python $cli --chain chain.json balance
+python $cli --chain chain.json chain status
+python $cli demo --scheme ecdsa --difficulty 2 --transfers 1
+'8' | python $cli
+Pop-Location
+Remove-Item Env:\ARMO_DEMO_PASSWORD
+\end{verbatim}

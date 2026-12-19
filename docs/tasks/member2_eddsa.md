@@ -15,13 +15,13 @@ twisted-Edwards group. Do not copy constants or vectors from memory.
 
 ## Checklist
 
-- [ ] **T2.1** Source and document Ed25519 constants from the normative sources.
-- [ ] **T2.2** Implement complete Edwards addition formulas.
-- [ ] **T2.3** Implement scalar multiplication and base-point operations.
-- [ ] **T2.4** Implement validated 32-byte little-endian point encoding/decoding.
-- [ ] **T2.5** Implement seed derivation with SHA-512 and scalar clamping.
-- [ ] **T2.6** Implement Ed25519 signing and verification per RFC 8032.
-- [ ] **T2.7** Add RFC 8032 tests, reject `S >= l` and small-order points, and compare with PyNaCl.
+- [x] **T2.1** Source and document Ed25519 constants from the normative sources.
+- [x] **T2.2** Implement complete Edwards addition formulas.
+- [x] **T2.3** Implement scalar multiplication and base-point operations.
+- [x] **T2.4** Implement validated 32-byte little-endian point encoding/decoding.
+- [x] **T2.5** Implement seed derivation with SHA-512 and scalar clamping.
+- [x] **T2.6** Implement Ed25519 signing and verification per RFC 8032.
+- [x] **T2.7** Add RFC 8032 tests, reject `S >= l` and small-order points, and compare with PyNaCl.
 
 ## Report and oral
 

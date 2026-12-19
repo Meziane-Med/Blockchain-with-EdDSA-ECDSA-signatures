@@ -41,3 +41,62 @@ reported: the project ECDSA and EdDSA implementations are unfinished. The
 benchmark outputs deliberately identify unavailable implementations, and no
 cross-library performance conclusion is drawn until both implementations and
 their conformance tests are complete.
+
+\section{Measured release results (2026-12-19)}
+The preliminary implementation-status statements above describe an earlier
+project stage. The following measurements were produced from the merged
+implementation using 20 samples per operation on Python 3.14.5, Windows 11
+(10.0.26300), and an Intel Core i7-10510U CPU @ 1.80\,GHz. Values are medians.
+The benchmark code and report outputs are educational measurements from this
+machine and are not portable performance claims.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{|l|r|r|r|r|r|}
+\hline
+Scheme & Public key (B) & Signature (B) & Keygen (ms) & Sign (ms) & Verify (ms) \\
+\hline
+Dummy & 32 & 32 & 0.0011 & 0.0070 & 0.0078 \\
+ECDSA & 33 & 64 & 6.3421 & 3.9535 & 4.9317 \\
+EdDSA & 32 & 64 & 110.8342 & 198.1327 & 177.7321 \\
+\hline
+\end{tabular}
+\caption{Key, signature, and operation medians (20 samples). Dummy results are insecure development-only measurements.}
+\label{tab:scheme-benchmark}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.9\linewidth]{scheme_benchmarks.png}
+\caption{Median key-generation, signing, and verification times.}
+\label{fig:scheme-benchmark}
+\end{figure}
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{|r|r|r|r|}
+\hline
+Transactions & Iterations & Median validation (ms) & Throughput (transactions/s) \\
+\hline
+100 & 20 & 3.6831 & 27151.04 \\
+500 & 20 & 19.9603 & 25049.79 \\
+1000 & 20 & 43.8499 & 22805.07 \\
+\hline
+\end{tabular}
+\caption{Full-chain validation medians using the development-only dummy scheme and zero mining difficulty.}
+\label{tab:block-validation-benchmark}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.75\linewidth]{block_validation.png}
+\caption{Block-validation throughput for the three measured transaction counts.}
+\label{fig:block-validation-benchmark}
+\end{figure}
+
+These are local medians with 20 iterations, not a cross-library benchmark.
+Validation throughput uses dummy signatures to isolate ledger validation.
+Compilation and page count were not verified because no LaTeX toolchain was
+available during this release pass.

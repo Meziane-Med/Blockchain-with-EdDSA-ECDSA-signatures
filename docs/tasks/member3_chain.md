@@ -21,12 +21,12 @@ cryptography or curve arithmetic.
 - [x] **T3.4** Implement block headers, hashing, and proof-of-work mining.
 - [x] **T3.5** Implement account balances, genesis allocations, and nonce accounting.
 - [x] **T3.6** Implement complete chain validation and scheme registry integration.
-- [ ] **T3.7** Implement scheme and block-validation benchmarks, comparisons, and plots.
+- [x] **T3.7** Implement scheme and block-validation benchmarks, comparisons, and plots.
 
-T3.6 is exercised with the development-only dummy scheme. End-to-end testing
-with ECDSA and EdDSA, and cross-library performance comparisons in T3.7, await
-the implementations and conformance tests owned by members 1 and 2. Benchmark
-harnesses and the dummy-backed chain validation measurement are available now.
+T3.6 is exercised with both ECDSA and EdDSA, with the development-only dummy
+scheme retained for validation throughput measurements. The 20-iteration
+scheme and block-validation results and plots are recorded in
+`benchmarks/results/`; the chain measurements isolate validation from mining.
 
 ## Report and oral
 
