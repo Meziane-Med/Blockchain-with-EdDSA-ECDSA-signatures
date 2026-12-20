@@ -1,7 +1,17 @@
 """Ed25519 arithmetic and point encodings (RFC 8032, section 5.1).
 
 Curve: twisted Edwards  -x^2 + y^2 = 1 + d*x^2*y^2  over F_p.
-Points are affine (x, y) tuples; the neutral element is (0, 1).
+The public API takes and returns affine (x, y) tuples; the neutral element is (0, 1).
+
+Internally, ``point_add`` and ``scalar_multiply`` work in extended homogeneous
+coordinates (X, Y, Z, T) with x = X/Z, y = Y/Z, x*y = T/Z (RFC 8032, section
+5.1.4). Addition and doubling then need no field inversion; a single
+inversion of Z happens when the result is converted back to affine form.
+The original affine versions are kept as ``point_add_affine`` and
+``scalar_multiply_affine``, as a reference for tests and benchmarks.
+
+Educational code: nothing here is constant-time, so it leaks secret scalars
+through timing and must not be used to protect real keys.
 """
 
 from crypto.modmath import mod_inverse, mod_sqrt
@@ -24,11 +34,22 @@ B = (Bx, By)
 
 IDENTITY = (0, 1)
 
+# 2*d, used by the extended addition formula (C = T1*2*d*T2).
+_D2 = 2 * d % p
 
-def point_add(left: tuple[int, int], right: tuple[int, int]) -> tuple[int, int]:
-    """Complete twisted-Edwards addition (RFC 8032, section 5.1.4).
+ExtendedPoint = tuple[int, int, int, int]
+
+# --- Affine reference implementation (2 inversions per addition) ---
+
+
+def point_add_affine(left: tuple[int, int], right: tuple[int, int]) -> tuple[int, int]:
+    """Complete twisted-Edwards addition in affine coordinates (reference version).
+
+    x3 = (x1*y2 + x2*y1) / (1 + d*x1*x2*y1*y2)
+    y3 = (y1*y2 + x1*x2) / (1 - d*x1*x2*y1*y2)
 
     The same formula handles doubling and the neutral element: no special cases.
+    Cost: two modular inversions per call. Kept for tests and benchmarks.
     """
     x1, y1 = left
     x2, y2 = right
@@ -38,18 +59,119 @@ def point_add(left: tuple[int, int], right: tuple[int, int]) -> tuple[int, int]:
     return (x3, y3)
 
 
-def scalar_multiply(scalar: int, point: tuple[int, int]) -> tuple[int, int]:
-    """Double-and-add scalar multiplication (RFC 8032, section 5.1.4)."""
+def scalar_multiply_affine(scalar: int, point: tuple[int, int]) -> tuple[int, int]:
+    """Double-and-add scalar multiplication in affine coordinates (reference version).
+
+    About 2 inversions per bit of the scalar. Kept for tests and benchmarks.
+    """
     if scalar < 0:
         raise ValueError("scalar must be non-negative")
     result = IDENTITY
     addend = point
     while scalar:
         if scalar & 1:
-            result = point_add(result, addend)
-        addend = point_add(addend, addend)
+            result = point_add_affine(result, addend)
+        addend = point_add_affine(addend, addend)
         scalar >>= 1
     return result
+
+
+# --- Extended homogeneous coordinates (RFC 8032, section 5.1.4) ---
+
+
+def to_extended(point: tuple[int, int]) -> ExtendedPoint:
+    """Map affine (x, y) to extended (X, Y, Z, T) = (x, y, 1, x*y)."""
+    x, y = point
+    x %= p
+    y %= p
+    return (x, y, 1, x * y % p)
+
+
+def from_extended(point: ExtendedPoint) -> tuple[int, int]:
+    """Map extended (X, Y, Z, T) back to affine (X/Z, Y/Z): the only inversion."""
+    x, y, z, _t = point
+    z_inv = mod_inverse(z, p)
+    return (x * z_inv % p, y * z_inv % p)
+
+
+def extended_add(left: ExtendedPoint, right: ExtendedPoint) -> ExtendedPoint:
+    """Complete addition, formulas copied from RFC 8032, section 5.1.4.
+
+    9 field multiplications (counting the multiply by 2*d), no inversion.
+    """
+    x1, y1, z1, t1 = left
+    x2, y2, z2, t2 = right
+    a = (y1 - x1) * (y2 - x2) % p
+    b = (y1 + x1) * (y2 + x2) % p
+    c = t1 * _D2 * t2 % p
+    dd = z1 * 2 * z2 % p
+    e = b - a
+    f = dd - c
+    g = dd + c
+    h_ = b + a
+    return (e * f % p, g * h_ % p, f * g % p, e * h_ % p)
+
+
+def extended_double(point: ExtendedPoint) -> ExtendedPoint:
+    """Doubling, formulas copied from RFC 8032, section 5.1.4.
+
+    4 squarings and 4 multiplications, no inversion. Valid for points on the curve.
+    """
+    x1, y1, z1, _t1 = point
+    a = x1 * x1 % p
+    b = y1 * y1 % p
+    c = 2 * z1 * z1 % p
+    h_ = a + b
+    e = h_ - (x1 + y1) * (x1 + y1)
+    g = a - b
+    f = c + g
+    return (e * f % p, g * h_ % p, f * g % p, e * h_ % p)
+
+
+def extended_equal(left: ExtendedPoint, right: ExtendedPoint) -> bool:
+    """Projective equality without inversion: X1*Z2 == X2*Z1 and Y1*Z2 == Y2*Z1."""
+    x1, y1, z1, _ = left
+    x2, y2, z2, _ = right
+    return (x1 * z2 - x2 * z1) % p == 0 and (y1 * z2 - y2 * z1) % p == 0
+
+
+def scalar_multiply_extended(scalar: int, point: ExtendedPoint) -> ExtendedPoint:
+    """Double-and-add in extended coordinates; returns an extended point."""
+    if scalar < 0:
+        raise ValueError("scalar must be non-negative")
+    result: ExtendedPoint = (0, 1, 1, 0)
+    addend = point
+    while scalar:
+        if scalar & 1:
+            result = extended_add(result, addend)
+        addend = extended_double(addend)
+        scalar >>= 1
+    return result
+
+
+# --- Public API: affine in, affine out ---
+
+
+def point_add(left: tuple[int, int], right: tuple[int, int]) -> tuple[int, int]:
+    """Complete twisted-Edwards addition (RFC 8032, section 5.1.4).
+
+    Computed in extended coordinates; one inversion for the conversion back to affine.
+    Same result as ``point_add_affine`` for every pair of curve points.
+    """
+    return from_extended(extended_add(to_extended(left), to_extended(right)))
+
+
+def scalar_multiply(scalar: int, point: tuple[int, int]) -> tuple[int, int]:
+    """Double-and-add scalar multiplication (RFC 8032, section 5.1.4).
+
+    Runs in extended coordinates with a single modular inversion at the end,
+    instead of two per addition/doubling in ``scalar_multiply_affine``.
+    """
+    if scalar < 0:
+        raise ValueError("scalar must be non-negative")
+    if scalar == 0:
+        return IDENTITY
+    return from_extended(scalar_multiply_extended(scalar, to_extended(point)))
 
 
 def is_on_curve(point: tuple[int, int]) -> bool:
