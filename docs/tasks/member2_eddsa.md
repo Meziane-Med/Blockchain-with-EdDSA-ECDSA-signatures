@@ -22,6 +22,10 @@ twisted-Edwards group. Do not copy constants or vectors from memory.
 - [x] **T2.5** Implement seed derivation with SHA-512 and scalar clamping.
 - [x] **T2.6** Implement Ed25519 signing and verification per RFC 8032.
 - [x] **T2.7** Add RFC 8032 tests, reject `S >= l` and small-order points, and compare with PyNaCl.
+- [x] **T2.8** Extended coordinates (RFC 8032 §5.1.4), with one inversion per scalar
+  multiplication. Evidence: `crypto/edwards.py` and `tests/test_ed25519_extended.py`
+  (affine vs extended on 300 pairs; keys and signatures byte-identical to
+  `cryptography`/PyNaCl on 200 seeds).
 
 ## Report and oral
 

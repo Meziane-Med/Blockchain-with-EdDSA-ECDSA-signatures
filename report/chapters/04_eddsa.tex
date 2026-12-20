@@ -27,8 +27,36 @@ nonzero for every pair of curve points. The formula is therefore
 inverse points, with no exceptional cases. This is the main structural
 difference from the short Weierstrass form of secp256k1 used in
 Chapter~\ref{chap:ecdsa}, where the point at infinity and $P+P$ need separate
-branches. Scalar multiplication in the project uses plain double-and-add on
-this single formula.
+branches. Scalar multiplication in the project uses plain double-and-add; the
+additions and doublings are evaluated in extended coordinates
+(Section~\ref{sec:eddsa-coordinates}).
+
+\subsection{Coordinates and performance}
+\label{sec:eddsa-coordinates}
+In affine form each addition above ends with two divisions modulo $p$, i.e.
+two modular inversions, and double-and-add on a 255-bit scalar performs about
+255 doublings and, on average, about 128 additions. The first version of
+the project worked this way: one scalar multiplication cost roughly 750
+inversions (profiling one signature counted 1502 calls to
+\texttt{mod\_inverse} for its two scalar multiplications), and the extended
+Euclidean algorithm used for them took about 92\,\% of the signing time.
+
+RFC~8032, section~5.1.4 \cite{rfc8032} recommends \emph{extended homogeneous
+coordinates} $(X,Y,Z,T)$ with $x=X/Z$, $y=Y/Z$ and $xy=T/Z$; the neutral
+element is $(0,Z,Z,0)$ for any $Z\neq0$. The project copies the RFC formulas
+directly. An addition costs 9 field multiplications (including the product
+with the constant $2d$) and a doubling 4 squarings and 4 multiplications, with
+\emph{no} inversion. The denominators are carried in $Z$, and the only
+inversion is $Z^{-1}$ when the result is converted back to $(x,y)$ for
+comparison or encoding. A scalar multiplication therefore needs one inversion
+and roughly 3\,200 multiplications, instead of about 750 inversions. The
+public functions still take and return affine points, so encodings, clamping,
+the checks on $S$ and on small-order keys, and the cofactored verification
+equation are unchanged, and keys and signatures are identical byte for byte.
+The original affine functions are kept under the names
+\texttt{point\_add\_affine} and \texttt{scalar\_multiply\_affine} as a
+reference. A dedicated test compares both versions on 300 random
+scalar--point pairs, edge scalars and the eight small-order points.
 
 \section{Key derivation, signing, and verification}
 \paragraph{Key derivation.}
@@ -107,8 +135,8 @@ matters because the transaction ID hashes the signature
 \section{Implementation and PyNaCl comparison}
 The implementation is split into two modules. \texttt{crypto/edwards.py}
 holds the field and curve constants copied from RFC~8032, the complete
-addition formula, double-and-add scalar multiplication, and the checked point
-encoding and decoding. \texttt{crypto/eddsa\_scheme.py} implements seed
+addition formula (affine reference and extended coordinates), double-and-add
+scalar multiplication, and the checked point encoding and decoding. \texttt{crypto/eddsa\_scheme.py} implements seed
 expansion, key generation, signing and verification, and exposes the scheme
 interface used by the blockchain: 32-byte secret seed, 32-byte public key and
 64-byte signature. Modular inverses and square roots come from the shared
@@ -129,21 +157,22 @@ Correctness is checked at several levels:
     1025 bytes: public keys and signatures are byte-for-byte identical,
     each side verifies the other's signatures, and corrupted inputs are
     rejected by both. A PyNaCl comparison, using
-    libsodium, runs when the package is installed.
+    libsodium, runs when the package is installed;
+  \item agreement of the extended-coordinate arithmetic with the affine
+    reference, and byte-for-byte equality of keys and signatures with
+    \texttt{cryptography} and PyNaCl on 200 further seeds and messages.
 \end{itemize}
-The complete suite of 360 tests passes.
+The complete suite of 385 tests passes.
 
 \paragraph{Performance.}
-A single indicative measurement on the development machine (Python 3.13,
-Windows, 100-byte message, mean of 20 runs) gave about 25\,ms for key
-generation, 54\,ms for signing and 56\,ms for verification with the project
-code. The reference library signs in about 0.03\,ms and verifies in about
-0.09\,ms, roughly three orders of magnitude faster. These figures are only
-indicative: they come from one run, and the reproducible measurements are
-produced by the benchmark scripts described in Chapter~\ref{chap:evaluation}.
-The gap is expected, since the project uses affine coordinates with a modular
-inversion in every addition and arbitrary-precision Python integers, whereas
-the reference code uses optimized constant-time C.
+With extended coordinates, the median of 20 runs on the machine described in
+Chapter~\ref{chap:evaluation} is 1.14\,ms for key generation, 2.46\,ms for
+signing and 3.54\,ms for verification, against 22.27, 43.73 and 46.52\,ms
+for the affine version in the same session. In that session the
+\texttt{cryptography} reference library took 0.029\,ms to sign and
+0.086\,ms to verify, so the remaining gap is roughly two orders of magnitude.
+It comes from pure-Python arbitrary-precision integers compared with optimized
+constant-time C, not from the algorithm.
 
 \paragraph{Limitations.}
 This implementation is educational. Python integer arithmetic and branches
