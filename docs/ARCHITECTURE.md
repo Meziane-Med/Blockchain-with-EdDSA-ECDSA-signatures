@@ -52,6 +52,18 @@ return `False` on malformed input and must not raise.
 - **EdDSA:** secret key is a 32-byte seed; public key is 32 bytes; signature is
   64-byte `R || S`, as specified by RFC 8032 for Ed25519.
 
+### Curve arithmetic
+
+- `crypto/weierstrass.py` (ECDSA) computes in Jacobian coordinates and uses
+  Shamir's trick in verification. Its affine reference is kept as `*_affine`.
+- `crypto/edwards.py` (EdDSA) computes in extended homogeneous coordinates
+  `(X, Y, Z, T)`, using the add and double formulas from RFC 8032 §5.1.4. One
+  modular inversion happens per scalar multiplication, when the result is
+  converted back to affine. The public functions `point_add` and
+  `scalar_multiply` take and return affine `(x, y)` tuples. The affine
+  reference is kept as `point_add_affine` and `scalar_multiply_affine`.
+- Neither implementation is constant-time; both are educational.
+
 ## The three unrelated nonces
 
 1. **ECDSA secret nonce `k`:** ephemeral secret scalar used once per signature;

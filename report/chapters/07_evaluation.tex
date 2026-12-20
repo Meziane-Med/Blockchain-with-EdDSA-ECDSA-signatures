@@ -42,13 +42,14 @@ benchmark outputs deliberately identify unavailable implementations, and no
 cross-library performance conclusion is drawn until both implementations and
 their conformance tests are complete.
 
-\section{Measured release results (2026-12-19)}
+\section{Measured release results (2026-12-20)}
 The preliminary implementation-status statements above describe an earlier
-project stage. The following measurements were produced from the merged
-implementation using 20 samples per operation on Python 3.14.5, Windows 11
-(10.0.26300), and an Intel Core i7-10510U CPU @ 1.80\,GHz. Values are medians.
-The benchmark code and report outputs are educational measurements from this
-machine and are not portable performance claims.
+project stage. All numbers in this section come from a single measurement
+session with 20 samples per operation, on Python 3.13.2, Windows 11
+(10.0.26300) and a 12th Gen Intel Core i5-1245U CPU. The code is commit
+\texttt{08709cd} (EdDSA in extended coordinates). Values are medians.
+These are educational measurements from one machine, not portable
+performance claims.
 
 \begin{table}[ht]
 \centering
@@ -57,14 +58,51 @@ machine and are not portable performance claims.
 \hline
 Scheme & Public key (B) & Signature (B) & Keygen (ms) & Sign (ms) & Verify (ms) \\
 \hline
-Dummy & 32 & 32 & 0.0011 & 0.0070 & 0.0078 \\
-ECDSA & 33 & 64 & 6.3421 & 3.9535 & 4.9317 \\
-EdDSA & 32 & 64 & 110.8342 & 198.1327 & 177.7321 \\
+Dummy & 32 & 32 & 0.0003 & 0.0024 & 0.0025 \\
+ECDSA & 33 & 64 & 1.4527 & 1.4310 & 1.7586 \\
+EdDSA & 32 & 64 & 1.1422 & 2.4627 & 3.5358 \\
 \hline
 \end{tabular}
 \caption{Key, signature, and operation medians (20 samples). Dummy results are insecure development-only measurements.}
 \label{tab:scheme-benchmark}
 \end{table}
+
+The first EdDSA version used affine coordinates, with two modular inversions
+in every point addition and doubling, while ECDSA already used Jacobian
+coordinates. That implementation detail, and not the algorithm, made EdDSA
+look 15 to 28 times slower than ECDSA in this session. Table~\ref{tab:eddsa-before-after}
+measures both EdDSA versions in the same session (the affine version is base
+commit \texttt{401526e}). Keys and signatures are identical byte for byte.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{|l|r|r|r|}
+\hline
+EdDSA version & Keygen (ms) & Sign (ms) & Verify (ms) \\
+\hline
+Affine, \texttt{401526e} & 22.2672 & 43.7322 & 46.5174 \\
+Extended, \texttt{08709cd} & 1.1422 & 2.4627 & 3.5358 \\
+\hline
+Speed-up & 19.5$\times$ & 17.8$\times$ & 13.2$\times$ \\
+\hline
+\end{tabular}
+\caption{EdDSA before and after extended coordinates (RFC~8032, section~5.1.4); medians of 20 samples, Intel Core i5-1245U, Python 3.13.2.}
+\label{tab:eddsa-before-after}
+\end{table}
+
+With both schemes in projective coordinates, key generation is a single
+scalar multiplication by $B$ and costs about the same for the two schemes
+(1.14 vs 1.45\,ms). The remaining differences in signing and verification
+come from how the code is organised, not from the schemes themselves. The
+project's \texttt{sign} recomputes the public key $A=aB$ next to $R=rB$, so
+it performs two scalar multiplications. \texttt{verify} first runs the
+small-order check $[8]A$ and then evaluates the cofactored equation with
+three separate scalar multiplications and three conversions to affine form.
+ECDSA verification, by contrast, combines its two multiplications with
+Shamir's trick. None of these choices is required by Ed25519, which is
+designed to be fast \cite{ed25519paper}, so these numbers do not mean that
+EdDSA is slower by nature.
 
 \begin{figure}[ht]
 \centering
@@ -80,9 +118,9 @@ EdDSA & 32 & 64 & 110.8342 & 198.1327 & 177.7321 \\
 \hline
 Transactions & Iterations & Median validation (ms) & Throughput (transactions/s) \\
 \hline
-100 & 20 & 3.6831 & 27151.04 \\
-500 & 20 & 19.9603 & 25049.79 \\
-1000 & 20 & 43.8499 & 22805.07 \\
+100 & 20 & 0.9560 & 104607.98 \\
+500 & 20 & 4.7605 & 105032.09 \\
+1000 & 20 & 10.2135 & 97910.11 \\
 \hline
 \end{tabular}
 \caption{Full-chain validation medians using the development-only dummy scheme and zero mining difficulty.}
@@ -97,6 +135,9 @@ Transactions & Iterations & Median validation (ms) & Throughput (transactions/s)
 \end{figure}
 
 These are local medians with 20 iterations, not a cross-library benchmark.
-Validation throughput uses dummy signatures to isolate ledger validation.
+Validation throughput uses dummy signatures to isolate ledger validation, so
+it does not depend on the ECDSA or EdDSA timings above. With real signatures,
+verification would dominate: at about 1.8 to 3.5\,ms per signature, the limit
+would be a few hundred transactions per second.
 Compilation and page count were not verified because no LaTeX toolchain was
 available during this release pass.
